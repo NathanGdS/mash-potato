@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mash Potato — a small, native API client</title>
+<meta name="description" content="Mash Potato is a native desktop API client for Windows, macOS and Linux. Collections, environments, scripts and tests in one small binary. No account, no cloud.">
+<meta property="og:title" content="Mash Potato — smooth API testing, no lumps">
+<meta property="og:description" content="A native desktop API client. One small binary, no account, your data stays in a local SQLite file.">
+<meta property="og:image" content="https://nathangds.github.io/mash-potato/app.png">
+<meta name="theme-color" content="#17182A">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --butter:#F2D36B;
+  --butter-soft:#D9BC5C;
+  --bg:#17182A;
+  --bg-2:#1D1F35;
+  --bg-3:#121322;
+  --surface:#24263F;
+  --surface-2:#2C2F4B;
+  --edge:#0B0C17;
+  --gravy:#E8622C;
+  --text:#E9EAF3;
+  --text-2:#C3C5D8;
+  --muted:#9497B3;
+  --rule:rgba(255,255,255,.10);
+  --rule-strong:rgba(255,255,255,.22);
+  --on-ink:#ECEDF5;
+  --on-ink-muted:#9C9FB8;
+  --get:#4ade80; --post:#60a5fa; --put:#fbbf24; --patch:#c084fc; --delete:#f87171;
+  --display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
+  --font:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --wrap:1180px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.6;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.brand,.vs li{font-family:var(--display)}
+h1,h2,h3,h4,.vs li{text-wrap:balance}
+p,li{text-wrap:pretty}
+.nb{white-space:nowrap}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gravy);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--butter);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:99}
+.skip:focus{left:8px}
+
+/* ── Buttons: chunky, pressable ───────────────────────── */
+.btn{--bg-b:var(--butter);--fg:var(--bg);display:inline-flex;align-items:center;gap:10px;font:700 16px/1 var(--font);padding:15px 22px;border-radius:12px;border:2px solid var(--edge);background:var(--bg-b);color:var(--fg);text-decoration:none;box-shadow:0 4px 0 var(--edge);transform:translateY(0);transition:transform .08s,box-shadow .08s;cursor:pointer}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--edge)}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--edge)}
+.btn--light{--bg-b:var(--surface);--fg:var(--text);border-color:var(--rule-strong)}
+
+/* ── Nav ──────────────────────────────────────────────── */
+.nav{position:sticky;top:0;z-index:50;background:rgba(23,24,42,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:700;font-size:20px;text-decoration:none;letter-spacing:-.02em;color:var(--text);font-variation-settings:"opsz" 32}
+.brand svg{width:30px;height:30px}
+.nav ul{display:flex;align-items:center;gap:6px;list-style:none;margin:0;padding:0;font-size:15px;font-weight:500;color:var(--text-2)}
+.nav ul a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:8px;text-decoration:none}
+.nav ul a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.nav ul a.gh{white-space:nowrap;gap:8px;margin-left:8px;border:1px solid var(--rule-strong);color:var(--text)}
+.nav ul a.gh svg{width:17px;height:17px}
+.stars{font-size:13px;color:var(--butter);font-weight:600;padding-left:8px;border-left:1px solid var(--rule-strong)}
+
+/* ── Hero ─────────────────────────────────────────────── */
+.hero{background:var(--bg);padding:72px 0 0;position:relative}
+.hero h1{font-size:clamp(52px,8.6vw,116px);line-height:.94;letter-spacing:-.03em;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 88;margin:0 0 32px;color:var(--text)}
+.hero h1 .lumps{display:block;color:transparent;-webkit-text-stroke:2px var(--butter);letter-spacing:-.01em}
+.hero-lower{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:56px}
+.hero-copy{max-width:600px}
+/* Spud, the mascot. Reacts to the demo below. */
+.spud{position:relative;justify-self:center;width:min(100%,400px);margin-top:-100px}
+.spud-btn{all:unset;display:block;width:100%;cursor:pointer;border-radius:24px}
+.spud-btn:focus-visible{outline:3px solid var(--gravy);outline-offset:6px}
+.spud svg{display:block;width:100%;height:auto;overflow:visible}
+.spud .body{transform-box:fill-box;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.spud.is-sending .body{transform:scale(1.1,.86);transition-duration:.18s}
+.spud.is-poked .body{transform:scale(.92,1.1)}
+.spud.is-happy .body{animation:hop .55s cubic-bezier(.3,1.4,.5,1)}
+.spud.is-sad .body{animation:wobble .5s ease-in-out}
+@keyframes hop{0%{transform:scale(1.08,.9)}45%{transform:translateY(-18px) scale(.96,1.05)}100%{transform:none}}
+@keyframes wobble{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.spud .eyes{transition:transform .12s ease-out}
+.spud .lids{transform-box:fill-box;transform-origin:50% 50%;transform:scaleY(0);transition:transform .08s}
+.spud.blink .lids{transform:scaleY(1)}
+.spud .mouth{display:none}
+.spud[data-mood="idle"] .m-idle,.spud[data-mood="sending"] .m-sending,.spud[data-mood="happy"] .m-happy,.spud[data-mood="sad"] .m-sad{display:inline}
+.spud .steam path{stroke:rgba(236,237,245,.32);stroke-width:4;stroke-linecap:round;fill:none;animation:steam 3.2s ease-in-out infinite}
+.spud .steam path:nth-child(2){animation-delay:-1.1s}.spud .steam path:nth-child(3){animation-delay:-2.2s}
+@keyframes steam{0%{opacity:0;transform:translateY(10px)}40%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.bubble{position:absolute;left:-8px;top:-6px;max-width:220px;background:var(--surface);border:1px solid var(--rule-strong);color:var(--text);font-size:15px;font-weight:600;line-height:1.35;padding:12px 16px;border-radius:16px 16px 16px 4px;box-shadow:0 4px 0 var(--edge);transform-origin:0 100%;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.bubble.pop{transform:scale(1.06)}
+.bubble b{color:var(--butter)}
+.cap-narrow{display:none}
+.hero-copy p{font-size:20px;line-height:1.55;margin:0 0 32px;color:var(--text-2)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hero-note{font-size:14px;color:var(--muted);margin-top:16px}
+.demo-stage{position:relative;padding-bottom:0}
+.demo-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--bg-2);z-index:0}
+.demo-stage .wrap{position:relative;z-index:1}
+.demo-caption{font-size:15px;color:var(--muted);margin:14px 4px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ── Demo window (mirrors the real app) ───────────────── */
+.win{background:#0f1419;color:var(--on-ink);border-radius:16px;border:1px solid var(--rule-strong);box-shadow:0 10px 0 var(--edge),0 40px 80px -30px rgba(0,0,0,.7);overflow:hidden;font-size:14px;font-family:'Plus Jakarta Sans',var(--font)}
+.win-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#0b0e14;border-bottom:1px solid rgba(255,255,255,.06)}
+.win-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.win-title svg{width:20px;height:20px}
+.win-title em{font-style:normal;font-weight:400;color:var(--on-ink-muted)}
+.env{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--on-ink-muted)}
+.env b{color:var(--gravy);border:1px solid rgba(232,98,44,.5);border-radius:8px;padding:4px 10px;font-weight:600}
+.win-body{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:470px}
+.side{background:#0b0e14;border-right:1px solid rgba(255,255,255,.06);padding:14px 10px}
+.side h3{font-size:12px;font-weight:600;color:var(--on-ink-muted);margin:4px 8px 10px;letter-spacing:.02em}
+.side ul{list-style:none;margin:0;padding:0}
+.side button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;color:#c9cede;font-size:13.5px;border-left:2px solid transparent}
+.side button:hover{background:rgba(255,255,255,.04)}
+.side button[aria-current="true"]{background:rgba(232,98,44,.10);border-left-color:var(--gravy);color:#fff}
+.side button:focus-visible{outline:2px solid var(--gravy);outline-offset:-2px}
+.m{font:700 10.5px/1 var(--mono);padding:4px 0;width:52px;text-align:center;border-radius:5px;flex:none}
+.m-GET{background:#0a2e1b;color:var(--get)}.m-POST{background:#0c2754;color:var(--post)}.m-PUT{background:#2e1f00;color:var(--put)}.m-PATCH{background:#22104a;color:var(--patch)}.m-DELETE{background:#2e0f0f;color:var(--delete)}
+.main{display:flex;flex-direction:column;min-width:0}
+.urlrow{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.urlrow select{background:#161c26;color:var(--get);border:1px solid rgba(255,255,255,.1);border-radius:8px;font:700 13px var(--mono);padding:0 10px;cursor:pointer}
+.url-wrap{position:relative;flex:1;min-width:0;background:#161c26;border:1px solid rgba(255,255,255,.1);border-radius:8px}
+.url-wrap:focus-within{border-color:rgba(232,98,44,.6);box-shadow:0 0 0 3px rgba(232,98,44,.12)}
+.url-mirror,.url-input{font:14px/20px var(--mono);padding:9px 12px;margin:0;white-space:pre;overflow:hidden}
+.url-mirror{position:absolute;inset:0;pointer-events:none;color:#e6ecf4}
+.url-mirror .var{color:var(--gravy)}
+.url-input{position:relative;z-index:1;width:100%;background:transparent;border:0;color:transparent;caret-color:#fff;outline:none}
+.send{background:var(--gravy);color:#fff;border:0;border-radius:8px;font:700 14px var(--font);padding:0 22px;cursor:pointer;min-width:84px}
+.send:hover{filter:brightness(1.08)}
+.send:disabled{opacity:.7;cursor:progress}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.tabs button{all:unset;cursor:pointer;padding:10px 10px;color:var(--on-ink-muted);font-size:13.5px;border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:#fff;border-bottom-color:var(--gravy);font-weight:600}
+.tabs button:focus-visible{outline:2px solid var(--gravy);outline-offset:-2px}
+.tabs .count{font-size:11px;background:rgba(255,255,255,.08);border-radius:999px;padding:1px 6px;margin-left:4px}
+.req-pane{padding:12px 16px;min-height:96px;font-family:var(--mono);font-size:13px;color:#c9cede}
+.req-pane textarea{width:100%;min-height:92px;background:#161c26;color:#e6ecf4;border:1px solid rgba(255,255,255,.1);border-radius:8px;font:13px/1.5 var(--mono);padding:10px 12px;resize:vertical}
+.kv{display:grid;grid-template-columns:auto 1fr 1.4fr;gap:6px 14px;align-items:center}
+.kv .on{width:14px;height:14px;border-radius:4px;background:var(--gravy);display:inline-block}
+.kv .k{color:#e6ecf4}.kv .v{color:#9ec5ff;overflow-wrap:anywhere}
+.empty{color:var(--on-ink-muted);font-family:'Plus Jakarta Sans',var(--font)}
+.res{border-top:3px solid rgba(255,255,255,.05);flex:1;display:flex;flex-direction:column;min-height:0}
+.res-head{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
+.status{font:700 12px/1 var(--mono);padding:5px 9px;border-radius:6px;background:#0a2e1b;color:var(--get)}
+.status.s4,.status.s5,.status.s0{background:#2e0f0f;color:var(--delete)}
+.metric{font:12.5px var(--mono);color:var(--on-ink-muted)}
+.metric b{color:#e6ecf4;font-weight:600}
+.res-head .tabs{border:0;padding:0;margin-left:auto}
+.res-body{padding:12px 16px;font:13px/1.6 var(--mono);overflow:auto;max-height:260px;white-space:pre-wrap;word-break:break-word;color:#c9cede}
+.res-body.idle{display:grid;place-items:center;color:var(--on-ink-muted);font-family:'Plus Jakarta Sans',var(--font);white-space:normal;flex:1}
+.j-key{color:#9ec5ff}.j-str{color:#a5e8a0}.j-num{color:#f6c177}.j-bool{color:#c4a7e7}.j-null{color:#eb6f92}
+.t-row{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-family:'Plus Jakarta Sans',var(--font);font-size:13.5px}
+.t-pass{color:var(--get);font-weight:700;font-family:var(--mono);font-size:12px}.t-fail{color:var(--delete);font-weight:700;font-family:var(--mono);font-size:12px}
+.sending .send{animation:pulse 0.9s ease-in-out infinite}
+@keyframes pulse{50%{filter:brightness(1.25)}}
+
+/* ── Sections ─────────────────────────────────────────── */
+section{padding:120px 0}
+#features{background:var(--bg-2)}
+.sec-head{max-width:760px;margin-bottom:64px}
+h2{font-size:clamp(40px,5.2vw,68px);line-height:1;letter-spacing:-.03em;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 88;margin:0;color:var(--text)}
+.sec-head p{margin:20px 0 0;max-width:52ch;color:var(--text-2);font-size:19px}
+h3{font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:700;margin:0 0 14px;font-variation-settings:"opsz" 48,"wdth" 92;color:var(--text)}
+code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);color:var(--text);padding:1px 6px;border-radius:5px}
+
+/* feature rows */
+.feat{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center;padding:56px 0;border-top:1px solid var(--rule-strong)}
+.feat:last-of-type{border-bottom:1px solid var(--rule-strong)}
+.feat p{margin:0 0 14px;max-width:44ch;color:var(--text-2)}
+.feat ul{margin:18px 0 0;padding:0;list-style:none;font-size:16px;color:var(--text-2)}
+.feat li{padding:7px 0 7px 26px;position:relative;border-top:1px solid var(--rule)}
+.feat li::before{content:"";position:absolute;left:2px;top:14px;width:12px;height:10px;border-radius:50% 55% 45% 50%;background:var(--butter-soft)}
+.panel{background:#0f1419;color:var(--on-ink);border-radius:12px;border:1px solid var(--rule);box-shadow:0 6px 0 var(--edge);padding:22px;font:13.5px/1.65 var(--mono);overflow:auto}
+.panel .c{color:#6b7394}.panel .k{color:#c4a7e7}.panel .s{color:#a5e8a0}.panel .f{color:#9ec5ff}.panel .n{color:#f6c177}.panel .v{color:var(--gravy)}
+
+/* env specimen */
+.envspec{display:grid;gap:12px;font-family:var(--mono)}
+.envspec .row{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;background:#161c26;border-radius:8px;padding:10px 14px}
+.envspec .key{color:#e6ecf4}.envspec .val{color:#9ec5ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.envspec .tag{font-size:11px;color:var(--on-ink-muted);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:2px 8px;font-family:var(--font)}
+.reveal{all:unset;cursor:pointer;font:12px var(--font);color:var(--gravy)}
+.reveal:focus-visible{outline:2px solid var(--gravy);outline-offset:2px}
+.envspec .resolved{color:var(--on-ink-muted);font-size:12.5px;padding:2px 4px 0}
+.envspec .resolved .var{color:var(--gravy)}
+
+/* waterfall specimen */
+.wf{display:grid;grid-template-columns:90px 1fr 70px;gap:10px 14px;align-items:center;font-size:12.5px}
+.wf .lbl{color:var(--on-ink-muted)}.wf .ms{text-align:right;color:#e6ecf4}
+.wf .track{height:14px;position:relative}
+.wf .bar{position:absolute;top:0;height:100%;border-radius:4px}
+
+/* codegen */
+.cg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cg-tabs button{font:600 13px var(--font);padding:7px 12px;border-radius:8px;border:1px solid var(--rule-strong);background:transparent;color:var(--text-2);cursor:pointer}
+.cg-tabs button:hover{color:var(--text);border-color:var(--muted)}
+.cg-tabs button[aria-selected="true"]{background:var(--butter);border-color:var(--butter);color:var(--bg)}
+
+/* everything else list */
+.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px;margin-top:80px}
+.more h4{font-size:20px;margin:0 0 6px;font-weight:700;letter-spacing:-.015em;font-variation-settings:"opsz" 32,"wdth" 92;color:var(--text)}
+.more div{padding:22px 0;border-top:1px solid var(--rule)}
+.more p{margin:0;font-size:16px;color:var(--muted)}
+
+/* ── Manifesto ────────────────────────────────────────── */
+.manifesto{background:var(--bg-3);color:var(--on-ink);overflow:hidden;position:relative}
+.manifesto .blob{position:absolute;right:-180px;top:50%;width:640px;transform:translateY(-50%) rotate(-12deg);opacity:.55}
+.manifesto .wrap{position:relative}
+.vs{list-style:none;margin:0;padding:0;max-width:880px}
+.vs li{font-size:clamp(28px,3.4vw,44px);line-height:1.15;letter-spacing:-.025em;font-weight:700;font-variation-settings:"opsz" 72,"wdth" 92;padding:26px 0;border-top:1px solid var(--rule)}
+.vs li .lead{display:block;color:var(--muted);font-family:var(--font);font-weight:500;font-size:16px;letter-spacing:0;margin-bottom:8px}
+.vs li strong{color:var(--butter);font-weight:800}
+.manifesto h2{margin-bottom:56px;max-width:14ch}
+
+/* ── Download ─────────────────────────────────────────── */
+.download{background:var(--bg)}
+.dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.os{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.os.is-you{border:2px solid var(--butter);box-shadow:0 8px 0 var(--edge);transform:translateY(-6px)}
+.os header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.os h3{margin:0}
+.os .you{font-size:13px;font-weight:600;background:var(--butter);color:var(--bg);padding:3px 10px;border-radius:999px;visibility:hidden}
+.os.is-you .you{visibility:visible}
+.os ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.os a.file{display:flex;justify-content:space-between;gap:12px;text-decoration:none;padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid transparent;font-size:15px;color:var(--text)}
+.os a.file:hover{border-color:var(--butter)}
+.os a.file b{font-weight:600}
+.os a.file span{color:var(--muted);font-size:14px;white-space:nowrap}
+.os .hint{font-size:14px;color:var(--muted);margin:0}
+.ver{font-size:16px;color:var(--muted);margin-top:28px}
+.ver a{font-weight:600;color:var(--butter)}
+
+/* build from source */
+#source{background:var(--bg-2)}
+.src{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.cmds{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.cmd{display:flex;align-items:center;gap:12px;background:#0f1419;color:#e6ecf4;border:1px solid var(--rule);border-radius:10px;padding:12px 12px 12px 18px;font:14px var(--mono)}
+.cmd .p{color:var(--gravy);user-select:none}
+.cmd code{background:none;padding:0;font-size:14px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;color:inherit}
+.copy{font:600 13px var(--font);background:var(--surface-2);color:#fff;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;min-width:66px}
+.copy:hover{background:#3b3f66}
+.cmd-label{font-size:15px;color:var(--muted);margin:8px 0 -4px}
+
+/* ── Footer ───────────────────────────────────────────── */
+footer{background:var(--bg-3);color:var(--muted);padding:64px 0 48px;font-size:15px;border-top:1px solid var(--rule)}
+footer .wrap{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;align-items:flex-start}
+footer ul{display:flex;gap:24px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+footer a{text-decoration:none}footer a:hover{color:var(--text)}
+footer p{margin:14px 0 0;max-width:40ch}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width:960px){
+  .feat,.src{grid-template-columns:minmax(0,1fr)}
+  .hero-lower{grid-template-columns:minmax(0,1fr) 220px;align-items:start}
+  .spud{margin-top:0}
+  .bubble{font-size:13px;max-width:170px;padding:9px 12px}
+  .win-body{grid-template-columns:minmax(0,1fr);min-height:0}
+  .res-body.idle{min-height:120px}
+  .send{padding:0 14px;min-width:0}
+  .side{border-right:0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .side ul{display:flex;gap:6px;overflow-x:auto}
+  .side button{width:auto;white-space:nowrap}
+  .side h3{display:none}
+  .dl-grid,.more{grid-template-columns:1fr}
+  .os.is-you{transform:none}
+  .manifesto .blob{width:420px;right:-220px;opacity:.35}
+  section{padding:88px 0}
+  .feat{gap:28px}
+}
+@media (max-width:640px){
+  body{font-size:17px}
+  .wrap{padding:0 18px}
+  section{padding:72px 0}
+  .sec-head{margin-bottom:40px}
+  .feat{padding:40px 0}
+  .more{margin-top:48px}
+  /* nav: brand, download, GitHub icon + stars */
+  .nav ul li.nav-sec{display:none}
+  .nav ul a{padding:0 10px}
+  .nav ul a.gh{margin-left:2px}
+  .gh-label{display:none}
+  .nav ul a.gh .stars{border-left:0;padding-left:0}
+  .hero{padding-top:44px}
+  .hero h1{margin-bottom:24px}
+  .hero h1 .lumps{-webkit-text-stroke-width:1.5px}
+  .hero-copy p{font-size:18px;margin-bottom:24px}
+  .ctas{flex-direction:column;align-items:stretch;max-width:260px}
+  .ctas .btn{justify-content:center}
+  .hero-note{max-width:62%}
+  /* Spud sits on top of the demo window */
+  .hero-lower{grid-template-columns:minmax(0,1fr);position:relative;z-index:2;margin-bottom:84px}
+  .spud{position:absolute;right:-4px;bottom:-97px;width:118px;margin:0}
+  .bubble{display:none}
+  /* demo */
+  .side{padding:10px 8px}
+  .side ul{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+  .side ul::-webkit-scrollbar{display:none}
+  .urlrow{gap:6px;padding:12px}
+  .urlrow select{padding:0 4px;font-size:12px}
+  .url-mirror,.url-input{padding:9px 8px;font-size:13px}
+  .tabs{padding:0 6px}
+  .tabs button{padding:10px 8px}
+  .cap-wide{display:none}
+  .cap-narrow{display:inline}
+  .demo-caption{font-size:14px}
+  /* commands wrap instead of scrolling under the text */
+  .cmd{align-items:flex-start;padding:12px 10px 12px 14px}
+  .cmd code{white-space:normal;overflow-wrap:anywhere;overflow:visible;line-height:1.5}
+  .panel{font-size:12.5px;padding:18px}
+  .os.is-you{order:-1}
+  .manifesto .blob{display:none}
+  .env{display:none}
+  .res-head .tabs{margin-left:0;width:100%}
+  .envspec .row{grid-template-columns:1fr auto}
+  .envspec .row .val{grid-column:1/-1;grid-row:2}
+}
+@media (max-width:380px){
+  .nav ul li.nav-dl{display:none}
+  .tabs{overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:none}
+}
+/* after every font shorthand, which resets ligatures */
+pre,code,.win,.win *,.panel,.cmd,.cmd *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#download">Skip to download</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="potato" d="M17 17c9-6 20-3 26-1 10 1 15 7 15 15 0 10-10 14-18 16-10 4-19 7-27 1-6-4-7-12-6-18 1-7 4-11 10-13z"/>
+  </defs>
+</svg>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Mash Potato home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1A1B2E"/><use href="#potato" fill="#F2D36B"/></svg>
+      Mash Potato
+    </a>
+    <ul>
+      <li class="nav-sec"><a href="#try">Demo</a></li>
+      <li class="nav-sec"><a href="#features">Features</a></li>
+      <li class="nav-dl"><a href="#download">Download</a></li>
+      <li><a class="gh" href="https://github.com/NathanGdS/mash-potato" aria-label="Mash Potato on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-label">GitHub</span><span class="stars" id="stars" hidden></span></a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="top">
+<header class="hero">
+  <div class="wrap">
+    <h1>Smooth API testing. <span class="lumps">No lumps.</span></h1>
+    <div class="hero-lower">
+    <div class="hero-copy">
+      <p>Mash Potato is a native desktop API client for Windows, macOS and Linux. Collections, environments, scripts and tests in one small binary. No account, no cloud: your requests live in a SQLite file on your machine.</p>
+        <div class="ctas">
+          <a class="btn" id="hero-dl" href="#download">Download</a>
+          <a class="btn btn--light" href="https://github.com/NathanGdS/mash-potato">View source</a>
+        </div>
+        <div class="hero-note" id="hero-note">Free and open source, MIT licensed.</div>
+    </div>
+    <div class="spud" id="spud" data-mood="idle">
+      <button class="spud-btn" id="spud-btn" aria-label="Poke the potato">
+        <svg viewBox="0 -60 320 300" aria-hidden="true">
+          <g class="steam"><path d="M120 -4c-8-12 8-20 0-34"/><path d="M160 -8c-8-12 8-20 0-36"/><path d="M200 -2c-8-12 8-20 0-32"/></g>
+          <ellipse cx="160" cy="226" rx="112" ry="12" fill="#0B0C17" opacity=".55"/>
+          <g class="body">
+            <!-- offset shadow, same language as the buttons -->
+            <path transform="translate(-14 -43) scale(5.1)" d="M17 17c9-6 20-3 26-1 10 1 15 7 15 15 0 10-10 14-18 16-10 4-19 7-27 1-6-4-7-12-6-18 1-7 4-11 10-13z" fill="#0B0C17"/>
+            <path transform="translate(-14 -50) scale(5.1)" d="M17 17c9-6 20-3 26-1 10 1 15 7 15 15 0 10-10 14-18 16-10 4-19 7-27 1-6-4-7-12-6-18 1-7 4-11 10-13z" fill="#F2D36B" stroke="#0B0C17" stroke-width=".8"/>
+            <!-- skin spots -->
+            <ellipse cx="66" cy="118" rx="7" ry="5" fill="#D6B44A"/><ellipse cx="248" cy="150" rx="6" ry="4" fill="#D6B44A"/><ellipse cx="226" cy="64" rx="5" ry="3.5" fill="#D6B44A"/><ellipse cx="96" cy="182" rx="5" ry="3.5" fill="#D6B44A"/>
+            <!-- pat of butter, melting -->
+            <g transform="rotate(-7 168 32)">
+              <path d="M150 44c-2 14 10 16 9 4" fill="#FFF2B3" stroke="#0B0C17" stroke-width="3.5" stroke-linejoin="round"/>
+              <rect x="130" y="14" width="74" height="34" rx="9" fill="#FFF2B3" stroke="#0B0C17" stroke-width="4"/>
+              <rect x="138" y="19" width="40" height="7" rx="3.5" fill="#FFFFFF" opacity=".75"/>
+            </g>
+            <!-- face -->
+            <ellipse cx="102" cy="138" rx="15" ry="9" fill="#EF8A6A" opacity=".55"/>
+            <ellipse cx="222" cy="134" rx="15" ry="9" fill="#EF8A6A" opacity=".55"/>
+            <g class="eyes">
+              <ellipse cx="128" cy="108" rx="11" ry="14" fill="#0B0C17"/><circle cx="132" cy="102" r="4" fill="#fff"/>
+              <ellipse cx="196" cy="106" rx="11" ry="14" fill="#0B0C17"/><circle cx="200" cy="100" r="4" fill="#fff"/>
+            </g>
+            <g class="lids" fill="#F2D36B" stroke="#0B0C17" stroke-width="4" stroke-linecap="round">
+              <path d="M114 108h28"/><path d="M182 106h28"/>
+            </g>
+            <g stroke="#0B0C17" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path class="mouth m-idle" d="M146 140q16 13 32 0"/>
+              <path class="mouth m-sad" d="M146 152q16 -12 32 0"/>
+            </g>
+            <ellipse class="mouth m-sending" cx="162" cy="146" rx="9" ry="11" fill="#0B0C17"/>
+            <g class="mouth m-happy">
+              <path d="M138 136q24 34 48 0z" fill="#0B0C17" stroke="#0B0C17" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M150 150q12 -8 24 0q-12 10 -24 0z" fill="#EF8A6A"/>
+            </g>
+          </g>
+        </svg>
+      </button>
+      <div class="bubble" id="spud-say" aria-hidden="true">Psst. Press <b>Send</b> in the demo below.</div>
+    </div>
+    </div>
+  </div>
+
+  <div class="demo-stage" id="try">
+    <div class="wrap">
+      <div class="win" id="demo" aria-label="Interactive demo of the Mash Potato request editor">
+        <div class="win-bar">
+          <div class="win-title"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#potato" fill="#F2D36B"/></svg>Mash <em>Potato</em></div>
+          <div class="env">Environment <b title="base = https://jsonplaceholder.typicode.com">jsonplaceholder</b></div>
+        </div>
+        <div class="win-body">
+          <aside class="side">
+            <h3>Demo collection</h3>
+            <ul id="req-list"></ul>
+          </aside>
+          <div class="main">
+            <div class="urlrow">
+              <label class="sr" for="method" hidden>Method</label>
+              <select id="method" aria-label="HTTP method">
+                <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+              </select>
+              <div class="url-wrap">
+                <div class="url-mirror" id="url-mirror" aria-hidden="true"></div>
+                <input class="url-input" id="url" aria-label="Request URL" spellcheck="false" autocomplete="off">
+              </div>
+              <button class="send" id="send">Send</button>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Request">
+              <button role="tab" aria-selected="true" data-rt="params">Params</button>
+              <button role="tab" aria-selected="false" data-rt="headers">Headers<span class="count">2</span></button>
+              <button role="tab" aria-selected="false" data-rt="body">Body</button>
+              <button role="tab" aria-selected="false" data-rt="tests">Tests<span class="count" id="tcount">2</span></button>
+            </div>
+            <div class="req-pane" id="req-pane"></div>
+            <div class="res">
+              <div class="res-head" id="res-head" hidden>
+                <span class="status" id="status"></span>
+                <span class="metric">Time <b id="time"></b></span>
+                <span class="metric">Size <b id="size"></b></span>
+                <div class="tabs" role="tablist" aria-label="Response">
+                  <button role="tab" aria-selected="true" data-xt="body">Body</button>
+                  <button role="tab" aria-selected="false" data-xt="headers">Headers</button>
+                  <button role="tab" aria-selected="false" data-xt="tests">Test results</button>
+                </div>
+              </div>
+              <div class="res-body idle" id="res-body" aria-live="polite">Hit Send to see the response.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-caption">
+        <span>This is a working demo. It sends real requests to JSONPlaceholder from your browser.</span>
+        <span>Edit the URL, pick a request <span class="cap-wide">on the left</span><span class="cap-narrow">above</span>, press Send.</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features" aria-labelledby="f-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="f-h">Everything a request needs, nothing it doesn't.</h2>
+      <p>The parts of Postman and Insomnia you use every day, in an app that opens instantly and never asks you to sign in.</p>
+    </div>
+
+    <article class="feat">
+      <div>
+        <h3>Environments and variables</h3>
+        <p>Write <code>{{base}}</code> once, swap environments with one click. Variables resolve in URLs, headers, params, body and auth.</p>
+        <p>Secrets are encrypted at rest with AES-256-GCM and masked in the UI. They are never logged in plain text.</p>
+        <ul>
+          <li>A Global environment that is always active underneath the others</li>
+          <li>Autocomplete as soon as you type <code>{{</code></li>
+          <li>Select text in a response and save it as a variable</li>
+        </ul>
+      </div>
+      <div class="panel envspec" aria-label="Example environment">
+        <div class="row"><span class="key">base</span><span class="val">https://api.acme.dev/v2</span><span class="tag">dev</span></div>
+        <div class="row"><span class="key">user_id</span><span class="val">4182</span><span class="tag">dev</span></div>
+        <div class="row"><span class="key">token</span><span class="val" id="secret">••••••••••••••••••••</span><button class="reveal" id="reveal" aria-pressed="false">Reveal</button></div>
+        <div class="resolved"><span class="var">{{base}}</span>/users/<span class="var">{{user_id}}</span> resolves to https://api.acme.dev/v2/users/4182</div>
+      </div>
+    </article>
+
+    <article class="feat">
+      <div>
+        <h3>Scripts before and after</h3>
+        <p>Pre- and post-request JavaScript runs inside the app. Read and write variables, chain other requests by path, or stop a collection run when something looks wrong.</p>
+        <ul>
+          <li><code>env.get</code> and <code>env.set</code> for variables</li>
+          <li><code>doRequest(path)</code> to call another saved request</li>
+          <li>A console panel for <code>console.log</code> and script errors</li>
+        </ul>
+      </div>
+<pre class="panel" aria-label="Example post-request script"><span class="c">// post-request: log in once, reuse the token everywhere</span>
+<span class="k">const</span> res = <span class="f">doRequest</span>(<span class="s">"auth/login"</span>);
+<span class="k">const</span> { token } = <span class="f">JSON</span>.<span class="f">parse</span>(res.body);
+
+env.<span class="f">set</span>(<span class="s">"token"</span>, token);
+console.<span class="f">log</span>(<span class="s">"token refreshed"</span>, token.length, <span class="s">"chars"</span>);
+
+<span class="k">if</span> (res.status !== <span class="n">200</span>) <span class="f">stopRunner</span>();</pre>
+    </article>
+
+    <article class="feat">
+      <div>
+        <h3>See where the time went</h3>
+        <p>Every response comes with a timing breakdown: DNS, TCP, TLS, time to first byte and download. Slow endpoint or slow network? Now you know.</p>
+        <ul>
+          <li>Status, duration and size on every response</li>
+          <li>JavaScript test assertions with pass and fail results</li>
+          <li>Diff two responses side by side, headers included</li>
+        </ul>
+      </div>
+      <div class="panel" aria-label="Example timing breakdown">
+        <div class="wf" id="wf"></div>
+      </div>
+    </article>
+
+    <article class="feat">
+      <div>
+        <h3>Copy it as code</h3>
+        <p>Turn any request into a snippet for cURL, Python, JavaScript, TypeScript, Go or Java. This one follows the demo above: change the request there and the code changes here.</p>
+        <ul>
+          <li>Paste a cURL command to create a request</li>
+          <li>Import an OpenAPI 3.x spec as a full collection</li>
+          <li>Export any collection as OpenAPI 3.1 YAML</li>
+        </ul>
+      </div>
+      <div>
+        <div class="cg-tabs" role="tablist" aria-label="Snippet language">
+          <button role="tab" aria-selected="true" data-lang="curl">cURL</button>
+          <button role="tab" aria-selected="false" data-lang="fetch">JavaScript</button>
+          <button role="tab" aria-selected="false" data-lang="python">Python</button>
+          <button role="tab" aria-selected="false" data-lang="go">Go</button>
+        </div>
+        <pre class="panel" id="codegen" aria-live="polite"></pre>
+      </div>
+    </article>
+
+    <div class="more">
+      <div><h4>Collections and folders</h4><p>Nested folders, drag and drop between them, rename in place, export and import as JSON.</p></div>
+      <div><h4>Collection runner</h4><p>Run a whole collection in order and get one pass and fail summary at the end.</p></div>
+      <div><h4>Search everything</h4><p>Press Ctrl+K and jump to any request in any collection.</p></div>
+      <div><h4>History</h4><p>The last 100 requests with full responses. Diff any two of them.</p></div>
+      <div><h4>Auth built in</h4><p>Bearer token, Basic auth and API key, with variables in every field.</p></div>
+      <div><h4>Your colors</h4><p>Dark, light or follow the system, with eight accent colors to pick from.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="manifesto" aria-labelledby="m-h">
+  <svg class="blob" viewBox="0 0 64 64" aria-hidden="true"><use href="#potato" fill="none" stroke="#F2D36B" stroke-width=".6"/></svg>
+  <div class="wrap">
+    <h2 id="m-h">Small on purpose.</h2>
+    <ul class="vs">
+      <li><span class="lead">Other clients want you to</span>create an account. <strong>Mash Potato wants a <span class="nb">double-click.</span></strong></li>
+      <li><span class="lead">Other clients sync your requests to</span>their cloud. <strong>Yours stay in one SQLite file.</strong></li>
+      <li><span class="lead">Other clients ship</span>a browser in a box. <strong>This is a Go binary with a native webview.</strong></li>
+    </ul>
+  </div>
+</section>
+
+<section class="download" id="download" aria-labelledby="d-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="d-h">Get your portion.</h2>
+      <p>Pick the file for your system. The portable builds need no installer: download, run, done.</p>
+    </div>
+    <div class="dl-grid">
+      <article class="os" data-os="windows">
+        <header><h3>Windows</h3><span class="you">Your system</span></header>
+        <ul data-match="windows"></ul>
+        <p class="hint">64-bit. Use the setup file for a Start menu entry, or the plain .exe to run it from anywhere.</p>
+      </article>
+      <article class="os" data-os="mac">
+        <header><h3>macOS</h3><span class="you">Your system</span></header>
+        <ul data-match="macos"></ul>
+        <p class="hint">Universal build for Apple Silicon and Intel.</p>
+      </article>
+      <article class="os" data-os="linux">
+        <header><h3>Linux</h3><span class="you">Your system</span></header>
+        <ul data-match="linux"></ul>
+        <p class="hint">64-bit. A .deb for Debian and Ubuntu, or a tarball for everything else.</p>
+      </article>
+    </div>
+    <p class="ver" id="ver">See every build on the <a href="https://github.com/NathanGdS/mash-potato/releases/latest">releases page</a>.</p>
+  </div>
+</section>
+
+<section id="source" aria-labelledby="s-h">
+  <div class="wrap src">
+    <div>
+      <h2 id="s-h">Or cook it yourself.</h2>
+      <p style="color:var(--text-2);max-width:40ch;margin-top:20px">You need Go 1.21+, Node.js 18+ and the Wails v2 CLI. The backend is Go with SQLite (pure Go, no CGO); the interface is React and TypeScript.</p>
+    </div>
+    <div class="cmds">
+      <p class="cmd-label">Install the Wails CLI</p>
+      <div class="cmd"><span class="p">$</span><code>go install github.com/wailsapp/wails/v2/cmd/wails@latest</code><button class="copy">Copy</button></div>
+      <p class="cmd-label">Clone and run with hot reload</p>
+      <div class="cmd"><span class="p">$</span><code>git clone https://github.com/NathanGdS/mash-potato.git</code><button class="copy">Copy</button></div>
+      <div class="cmd"><span class="p">$</span><code>cd mash-potato && wails dev</code><button class="copy">Copy</button></div>
+      <p class="cmd-label">Build a release binary into build/bin</p>
+      <div class="cmd"><span class="p">$</span><code>wails build</code><button class="copy">Copy</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#potato" fill="#F2D36B"/></svg>Mash Potato</a>
+      <p>Made by Nathan G. Santos. Free and open source under the MIT license.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/NathanGdS/mash-potato">Source</a></li>
+      <li><a href="https://github.com/NathanGdS/mash-potato/releases">Releases</a></li>
+      <li><a href="https://github.com/NathanGdS/mash-potato/issues">Report a bug</a></li>
+      <li><a href="https://github.com/NathanGdS/mash-potato/blob/master/LICENSE">License</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const BASE = 'https://jsonplaceholder.typicode.com';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const $ = id => document.getElementById(id);
+  /* ── Spud the mascot ────────────────────────────── */
+  const spud = (() => {
+    const el = $('spud'), say = $('spud-say'), eyes = el.querySelector('.eyes');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t;
+    const restart = cls => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+    function mood(m, html){
+      el.dataset.mood = m;
+      el.classList.remove('is-sending','is-happy','is-sad');
+      if (m === 'sending') el.classList.add('is-sending');
+      if (m === 'happy') restart('is-happy');
+      if (m === 'sad') restart('is-sad');
+      if (html){ say.innerHTML = html; say.classList.add('pop'); setTimeout(() => say.classList.remove('pop'), 200); }
+      clearTimeout(t);
+      if (m === 'happy' || m === 'sad') t = setTimeout(() => { el.dataset.mood = 'idle'; el.classList.remove('is-happy','is-sad'); }, 2600);
+    }
+    const pokes = ['Hey! I\'m the mascot, not the demo.', 'Still not the demo.', 'Okay, that tickles.', 'The <b>Send</b> button is down there.'];
+    let n = 0;
+    $('spud-btn').addEventListener('click', () => {
+      el.classList.add('is-poked'); setTimeout(() => el.classList.remove('is-poked'), 160);
+      mood('happy', pokes[n++ % pokes.length]);
+    });
+    if (!calm){
+      addEventListener('pointermove', e => {
+        const b = el.getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2;
+        const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d/300);
+        eyes.style.transform = `translate(${(dx/d*6*k).toFixed(1)}px, ${(dy/d*5*k).toFixed(1)}px)`;
+      }, { passive:true });
+      (function blink(){ setTimeout(() => { el.classList.add('blink'); setTimeout(() => el.classList.remove('blink'), 130); blink(); }, 2500 + Math.random()*3000); })();
+    }
+    return { mood };
+  })();
+
+  /* ── Demo collection ─────────────────────────────── */
+  const REQS = [
+    { name:'get user',     method:'GET',    url:'{{base}}/users/1' },
+    { name:'list posts',   method:'GET',    url:'{{base}}/posts?userId=1&_limit=3' },
+    { name:'create post',  method:'POST',   url:'{{base}}/posts', body:'{\n  "title": "mashed",\n  "body": "no lumps",\n  "userId": 1\n}' },
+    { name:'update title', method:'PATCH',  url:'{{base}}/posts/1', body:'{\n  "title": "extra butter"\n}' },
+    { name:'delete post',  method:'DELETE', url:'{{base}}/posts/1' },
+    { name:'missing user', method:'GET',    url:'{{base}}/users/999' },
+  ];
+  const STATUS = {200:'OK',201:'Created',202:'Accepted',204:'No Content',301:'Moved Permanently',302:'Found',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',409:'Conflict',422:'Unprocessable Entity',429:'Too Many Requests',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable'};
+  const state = { i:0, method:'GET', url:'', body:'', reqTab:'params', resTab:'body', res:null };
+
+  const list = $('req-list'), methodEl = $('method'), urlEl = $('url'), mirror = $('url-mirror'),
+        pane = $('req-pane'), sendBtn = $('send'), resHead = $('res-head'), resBody = $('res-body');
+
+  const resolve = u => u.replace(/\{\{\s*base\s*\}\}/g, BASE);
+  const hasBody = m => m === 'POST' || m === 'PUT' || m === 'PATCH';
+
+  function renderList(){
+    list.innerHTML = REQS.map((r,i) =>
+      `<li><button data-i="${i}" aria-current="${i===state.i}"><span class="m m-${r.method}">${r.method}</span>${esc(r.name)}</button></li>`).join('');
+  }
+  function load(i){
+    const r = REQS[i];
+    Object.assign(state, { i, method:r.method, url:r.url, body:r.body || '', res:null, reqTab: r.body ? 'body' : 'params' });
+    methodEl.value = r.method; urlEl.value = r.url;
+    renderList(); paintUrl(); paintMethod(); renderReq(); renderRes(); renderCodegen();
+  }
+  function paintUrl(){
+    mirror.innerHTML = esc(urlEl.value).replace(/\{\{[^}]*\}\}/g, m => `<span class="var">${m}</span>`) + ' ';
+    mirror.scrollLeft = urlEl.scrollLeft;
+  }
+  function paintMethod(){
+    methodEl.style.color = `var(--${state.method.toLowerCase()})`;
+  }
+  function params(){
+    try { return [...new URL(resolve(state.url)).searchParams]; } catch { return []; }
+  }
+  function tests(){
+    const t = [{ name:'status is 2xx', fn:r => r.status >= 200 && r.status < 300 }];
+    t.push({ name:'responds in under 1000 ms', fn:r => r.ms < 1000 });
+    return t;
+  }
+  function renderReq(){
+    document.querySelectorAll('[data-rt]').forEach(b => b.setAttribute('aria-selected', b.dataset.rt === state.reqTab));
+    const tab = state.reqTab;
+    if (tab === 'params'){
+      const p = params();
+      pane.innerHTML = p.length
+        ? `<div class="kv">${p.map(([k,v]) => `<span class="on"></span><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>`).join('')}</div>`
+        : `<span class="empty">No query params. Add some to the URL, like ?_limit=2</span>`;
+    } else if (tab === 'headers'){
+      pane.innerHTML = `<div class="kv"><span class="on"></span><span class="k">Accept</span><span class="v">application/json</span><span class="on"></span><span class="k">Content-Type</span><span class="v">application/json; charset=UTF-8</span></div>`;
+    } else if (tab === 'body'){
+      if (!hasBody(state.method)){ pane.innerHTML = `<span class="empty">${state.method} requests are sent without a body.</span>`; return; }
+      pane.innerHTML = `<textarea id="body-ta" aria-label="JSON body" spellcheck="false"></textarea>`;
+      const ta = $('body-ta'); ta.value = state.body;
+      ta.addEventListener('input', () => { state.body = ta.value; renderCodegen(); });
+    } else {
+      pane.innerHTML = tests().map(t => `<div class="t-row"><span class="t-pass" style="color:var(--on-ink-muted)">TEST</span>${esc(t.name)}</div>`).join('');
+    }
+  }
+  function hl(json){
+    return esc(json).replace(/(&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi, (m, str, colon, bool) => {
+      if (str) return colon ? `<span class="j-key">${str}</span>${colon}` : `<span class="j-str">${str}</span>`;
+      if (bool) return `<span class="j-bool">${m}</span>`;
+      if (m === 'null') return `<span class="j-null">${m}</span>`;
+      return `<span class="j-num">${m}</span>`;
+    });
+  }
+  function fmtSize(b){ return b < 1024 ? `${b} B` : `${(b/1024).toFixed(1)} KB`; }
+  function renderRes(){
+    const r = state.res;
+    if (!r){ resHead.hidden = true; resBody.className = 'res-body idle'; resBody.textContent = 'Hit Send to see the response.'; return; }
+    resHead.hidden = false; resBody.className = 'res-body'; resBody.scrollTop = 0;
+    const st = $('status');
+    st.textContent = r.status ? `${r.status} ${r.statusText}` : 'Failed';
+    st.className = `status s${String(r.status)[0]}`;
+    $('time').textContent = `${r.ms} ms`; $('size').textContent = fmtSize(r.size);
+    document.querySelectorAll('[data-xt]').forEach(b => b.setAttribute('aria-selected', b.dataset.xt === state.resTab));
+    if (state.resTab === 'body'){
+      if (r.error){ resBody.innerHTML = `<span style="font-family:var(--font)">${esc(r.error)}</span>`; return; }
+      let out = r.text;
+      try { out = JSON.stringify(JSON.parse(r.text), null, 2); } catch {}
+      resBody.innerHTML = out.trim() ? hl(out) : '<span class="empty">Empty body.</span>';
+    } else if (state.resTab === 'headers'){
+      resBody.innerHTML = r.headers.length
+        ? `<div class="kv" style="grid-template-columns:1fr 1.6fr">${r.headers.map(([k,v]) => `<span class="k">${esc(k)}</span><span class="v">${esc(v)}</span>`).join('')}</div>`
+        : '<span class="empty">No headers.</span>';
+    } else {
+      resBody.innerHTML = tests().map(t => { const ok = !r.error && t.fn(r);
+        return `<div class="t-row"><span class="${ok?'t-pass':'t-fail'}">${ok?'PASS':'FAIL'}</span>${esc(t.name)}</div>`; }).join('');
+    }
+  }
+  async function send(){
+    const url = resolve(urlEl.value.trim());
+    const opts = { method: state.method, headers: { 'Accept':'application/json' } };
+    if (hasBody(state.method)){
+      try { JSON.parse(state.body); } catch { spud.mood('sad', 'That body has lumps. <b>Fix the JSON.</b>'); state.res = { status:0, statusText:'', ms:0, size:0, headers:[], error:'The body is not valid JSON. Fix it in the Body tab and send again.' }; state.resTab='body'; renderRes(); return; }
+      opts.body = state.body; opts.headers['Content-Type'] = 'application/json; charset=UTF-8';
+    }
+    sendBtn.disabled = true; sendBtn.textContent = 'Sending'; $('demo').classList.add('sending');
+    spud.mood('sending', 'Mashing…');
+    const t0 = performance.now();
+    try {
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      state.res = { status:res.status, statusText:res.statusText || STATUS[res.status] || '', ms:Math.round(performance.now()-t0),
+        size:new TextEncoder().encode(text).length, text, headers:[...res.headers] };
+    } catch {
+      state.res = { status:0, statusText:'', ms:Math.round(performance.now()-t0), size:0, headers:[],
+        error:"The browser couldn't reach that URL. It may be offline, or the server doesn't allow requests from web pages (CORS). The desktop app has no CORS limits." };
+    }
+    const r = state.res;
+    if (!r.status) spud.mood('sad', "Couldn't reach it. <b>Lumpy.</b>");
+    else if (r.status < 400) spud.mood('happy', `<b>${r.status}</b> in ${r.ms} ms. Smooth.`);
+    else spud.mood('sad', `<b>${r.status}</b>. That's a lump.`);
+    state.resTab = 'body';
+    sendBtn.disabled = false; sendBtn.textContent = 'Send'; $('demo').classList.remove('sending');
+    renderRes();
+  }
+
+  list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) load(+b.dataset.i); });
+  methodEl.addEventListener('change', () => { state.method = methodEl.value; paintMethod(); renderReq(); renderCodegen(); });
+  urlEl.addEventListener('input', () => { state.url = urlEl.value; paintUrl(); if (state.reqTab==='params') renderReq(); renderCodegen(); });
+  urlEl.addEventListener('scroll', () => { mirror.scrollLeft = urlEl.scrollLeft; });
+  urlEl.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  sendBtn.addEventListener('click', send);
+  document.querySelectorAll('[data-rt]').forEach(b => b.addEventListener('click', () => { state.reqTab = b.dataset.rt; renderReq(); }));
+  document.querySelectorAll('[data-xt]').forEach(b => b.addEventListener('click', () => { state.resTab = b.dataset.xt; renderRes(); }));
+
+  /* ── Code generation ─────────────────────────────── */
+  let lang = 'curl';
+  function renderCodegen(){
+    const m = state.method, url = resolve(state.url), body = hasBody(m) ? state.body : '';
+    let compact = body; try { compact = JSON.stringify(JSON.parse(body)); } catch {}
+    const q = s => s.replace(/'/g, `'\\''`);
+    let code = '';
+    if (lang === 'curl'){
+      code = `curl -X ${m} '${q(url)}' \\\n  -H 'Accept: application/json'` + (body ? ` \\\n  -H 'Content-Type: application/json' \\\n  -d '${q(compact)}'` : '');
+    } else if (lang === 'fetch'){
+      code = `const res = await fetch("${url}", {\n  method: "${m}",\n  headers: {\n    "Accept": "application/json"${body ? ',\n    "Content-Type": "application/json"' : ''}\n  }${body ? `,\n  body: JSON.stringify(${body.replace(/\n/g, '\n  ')})` : ''}\n});\nconst data = await res.json();`;
+    } else if (lang === 'python'){
+      code = `import requests\n\nres = requests.request(\n    "${m}",\n    "${url}",\n    headers={"Accept": "application/json"},${body ? `\n    json=${compact.replace(/\btrue\b/g,'True').replace(/\bfalse\b/g,'False').replace(/\bnull\b/g,'None')},` : ''}\n)\nprint(res.status_code, res.json())`;
+    } else {
+      code = `package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"net/http"${body ? '\n\t"strings"' : ''}\n)\n\nfunc main() {\n\t${body ? `body := strings.NewReader(\`${compact}\`)\n\treq, _ := http.NewRequest("${m}", "${url}", body)\n\treq.Header.Set("Content-Type", "application/json")` : `req, _ := http.NewRequest("${m}", "${url}", nil)`}\n\treq.Header.Set("Accept", "application/json")\n\n\tres, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdefer res.Body.Close()\n\tdata, _ := io.ReadAll(res.Body)\n\tfmt.Println(res.Status, string(data))\n}`;
+    }
+    $('codegen').textContent = code.replace(/\t/g, '    ');
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    lang = b.dataset.lang;
+    document.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-selected', x === b));
+    renderCodegen();
+  }));
+
+  /* ── Secret reveal (auto-hides after 5 s, like the app) ── */
+  let hideT;
+  $('reveal').addEventListener('click', e => {
+    const s = $('secret'), shown = e.currentTarget.getAttribute('aria-pressed') === 'true';
+    clearTimeout(hideT);
+    const set = on => { s.textContent = on ? 'mp_live_8fK2xQ9vLr3T' : '••••••••••••••••••••'; e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Hide' : 'Reveal'; };
+    set(!shown);
+    if (!shown) { const btn = e.currentTarget; hideT = setTimeout(() => { s.textContent = '••••••••••••••••••••'; btn.setAttribute('aria-pressed', false); btn.textContent = 'Reveal'; }, 5000); }
+  });
+
+  /* ── Waterfall specimen ──────────────────────────── */
+  const WF = [['DNS',18,'#c4a7e7'],['TCP',24,'#9ec5ff'],['TLS',41,'#a5e8a0'],['TTFB',112,'#F2D36B'],['Download',9,'#E8622C']];
+  const total = WF.reduce((a,[,v]) => a+v, 0); let acc = 0;
+  $('wf').innerHTML = WF.map(([l,v,c]) => { const left = acc/total*100, w = v/total*100; acc += v;
+    return `<span class="lbl">${l}</span><span class="track"><span class="bar" style="left:${left}%;width:${w}%;background:${c}"></span></span><span class="ms">${v} ms</span>`; }).join('')
+    + `<span class="lbl" style="color:#e6ecf4">Total</span><span></span><span class="ms"><b>${total} ms</b></span>`;
+
+  /* ── Copy buttons ────────────────────────────────── */
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Press Ctrl+C'; const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    setTimeout(() => b.textContent = 'Copy', 1600);
+  }));
+
+  /* ── Downloads from the latest GitHub release ────── */
+  const ua = navigator.userAgent;
+  const os = /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) ? 'linux' : null;
+  const osName = { windows:'Windows', mac:'macOS', linux:'Linux' };
+  if (os){
+    document.querySelector(`.os[data-os="${os}"]`).classList.add('is-you');
+    $('hero-dl').textContent = `Download for ${osName[os]}`;
+  }
+  const label = n => n.endsWith('setup.exe') ? 'Installer' : n.endsWith('.exe') ? 'Portable .exe'
+    : n.endsWith('.dmg') ? 'Disk image (.dmg)' : n.endsWith('.zip') ? 'App bundle (.zip)'
+    : n.endsWith('.deb') ? 'Debian package (.deb)' : n.endsWith('.tar.gz') ? 'Tarball (.tar.gz)' : n;
+  const mb = b => `${(b/1048576).toFixed(1)} MB`;
+  fetch('https://api.github.com/repos/NathanGdS/mash-potato/releases/latest')
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      document.querySelectorAll('.os ul').forEach(ul => {
+        const files = rel.assets.filter(a => a.name.includes(ul.dataset.match));
+        ul.innerHTML = files.map(a => `<li><a class="file" href="${a.browser_download_url}"><b>${label(a.name)}</b><span>${mb(a.size)}</span></a></li>`).join('');
+      });
+      const when = new Date(rel.published_at).toLocaleDateString('en', { year:'numeric', month:'long', day:'numeric' });
+      $('ver').innerHTML = `Latest release <a href="${rel.html_url}">${esc(rel.tag_name)}</a>, published ${when}. Older builds are on the <a href="https://github.com/NathanGdS/mash-potato/releases">releases page</a>.`;
+      $('hero-note').textContent = `${rel.tag_name}, free and open source under MIT.`;
+    })
+    .catch(() => {
+      document.querySelectorAll('.os ul').forEach(ul => {
+        ul.innerHTML = `<li><a class="file" href="https://github.com/NathanGdS/mash-potato/releases/latest"><b>Latest release on GitHub</b><span></span></a></li>`;
+      });
+    });
+  fetch('https://api.github.com/repos/NathanGdS/mash-potato').then(r => r.ok ? r.json() : null).then(d => {
+    if (d && d.stargazers_count) { const s = $('stars'); s.textContent = `★ ${d.stargazers_count}`; s.hidden = false; }
+  }).catch(() => {});
+
+  load(0);
+  renderCodegen();
+})();
+</script>
+</body>
+</html>
