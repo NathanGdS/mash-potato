@@ -16,6 +16,7 @@ import { useResponseStore } from './store/responseStore';
 import { useTabsStore } from './store/tabsStore';
 import { useHistoryStore } from './store/historyStore';
 import { useEnvironmentsStore } from './store/environmentsStore';
+import { useAgentEvents } from './hooks/useAgentEvents';
 import './styles/themes/dark.css';
 import './styles/themes/light.css';
 import './styles/accents.css';
@@ -72,6 +73,9 @@ const App: React.FC = () => {
   const handleCompare = useCallback(() => {
     setShowDiffViewer(true);
   }, []);
+
+  // Live-refresh the UI when an AI agent syncs data through the local agent API.
+  useAgentEvents();
 
   // Load environments immediately on app mount so they're available before panels open.
   useEffect(() => {

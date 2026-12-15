@@ -45,6 +45,9 @@ vi.mock('./store/historyStore', () => ({
   },
 }));
 
+const mockUseAgentEvents = vi.fn();
+vi.mock('./hooks/useAgentEvents', () => ({ useAgentEvents: () => mockUseAgentEvents() }));
+
 // Mock all sidebar/heavy child components
 vi.mock('./components/Sidebar', () => ({ default: () => <div data-testid="sidebar" /> }));
 vi.mock('./components/TabBar', () => ({ default: () => null }));
@@ -71,5 +74,12 @@ describe('App mount — environments eager init', () => {
   it('calls fetchEnvironments on mount before user opens any panel', () => {
     render(<App />);
     expect(mockFetchEnvironments).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('App mount — agent events', () => {
+  it('subscribes to agent events once at the app root', () => {
+    render(<App />);
+    expect(mockUseAgentEvents).toHaveBeenCalled();
   });
 });

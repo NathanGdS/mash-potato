@@ -217,3 +217,110 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
+
+/* ── Toggle switch row (e.g. AI Agents) ───────────────── */
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  position: relative;
+}
+
+.settings-toggle-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Visually hidden native checkbox; the track/thumb render the switch. */
+.settings-toggle-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.settings-toggle-track {
+  flex-shrink: 0;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.settings-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+  transition: transform 0.15s, background 0.15s;
+}
+
+.settings-toggle-input:checked + .settings-toggle-track {
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-color: var(--accent);
+}
+
+.settings-toggle-input:checked + .settings-toggle-track .settings-toggle-thumb {
+  transform: translateX(14px);
+  background: var(--accent);
+}
+
+.settings-toggle-input:focus-visible + .settings-toggle-track {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.settings-toggle-input:disabled + .settings-toggle-track {
+  opacity: 0.5;
+}
+
+.settings-toggle-row:has(.settings-toggle-input:disabled) {
+  cursor: default;
+}
+
+.settings-help-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+
+.settings-agent-status {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.settings-agent-status-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+}
+
+.settings-agent-status--running .settings-agent-status-dot {
+  background: var(--color-green);
+}
+
+.settings-agent-status--error {
+  color: var(--color-red);
+}
+
+.settings-agent-status--error .settings-agent-status-dot {
+  background: var(--color-red);
+}

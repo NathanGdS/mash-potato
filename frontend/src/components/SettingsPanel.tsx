@@ -1,7 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { AccentColor, ThemeValue } from '../store/settingsStore';
-import { GetRunnerLoopLimit, SetRunnerLoopLimit } from '../wailsjs/go/main/App';
+import {
+  AgentAPIStatus,
+  GetAgentAPIStatus,
+  GetRunnerLoopLimit,
+  SetAgentAPIEnabled,
+  SetRunnerLoopLimit,
+} from '../wailsjs/go/main/App';
 import './SettingsPanel.css';
 
 interface SettingsPanelProps {
@@ -124,9 +130,27 @@ function getThemeIcon(value: ThemeValue) {
   }
 }
 
+type AgentStatusTone = 'running' | 'disabled' | 'error' | 'pending';
+
+/** Human-readable status line for the local agent API. */
+function describeAgentStatus(
+  status: AgentAPIStatus | null,
+  actionError: string | null,
+): { text: string; tone: AgentStatusTone } {
+  if (actionError) return { text: `Error: ${actionError}`, tone: 'error' };
+  if (!status) return { text: 'Checking…', tone: 'pending' };
+  if (status.error) return { text: `Error: ${status.error}`, tone: 'error' };
+  if (status.running) return { text: `Running on port ${status.port}`, tone: 'running' };
+  if (!status.enabled) return { text: 'Disabled', tone: 'disabled' };
+  return { text: 'Not running', tone: 'pending' };
+}
+
 const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose }) => {
   const { theme, accentColor, setTheme, setAccentColor } = useTheme();
   const [loopLimit, setLoopLimit] = useState<number>(10);
+  const [agentStatus, setAgentStatus] = useState<AgentAPIStatus | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [agentActionError, setAgentActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -141,6 +165,36 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose }) => {
     if (!isOpen) return;
     GetRunnerLoopLimit().then(setLoopLimit).catch(() => {});
   }, [isOpen]);
+
+  const refreshAgentStatus = useCallback(async () => {
+    try {
+      const status = await GetAgentAPIStatus();
+      setAgentStatus(status ?? null);
+    } catch (err) {
+      setAgentActionError(String(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setAgentActionError(null);
+    refreshAgentStatus();
+  }, [isOpen, refreshAgentStatus]);
+
+  const handleAgentToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const enabled = e.target.checked;
+    setAgentBusy(true);
+    setAgentActionError(null);
+    try {
+      await SetAgentAPIEnabled(enabled);
+    } catch (err) {
+      setAgentActionError(String(err));
+    }
+    await refreshAgentStatus();
+    setAgentBusy(false);
+  };
+
+  const agentStatusLine = describeAgentStatus(agentStatus, agentActionError);
 
   const handleLoopLimitChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseInt(e.target.value, 10);
@@ -238,6 +292,41 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose }) => {
                 title="Max times any single request can be visited before the runner halts"
               />
             </div>
+          </section>
+
+          {/* AI Agents section */}
+          <section className="settings-section" aria-labelledby="settings-agents-label">
+            <h3 className="settings-section-label" id="settings-agents-label">AI Agents</h3>
+            <label className="settings-toggle-row" htmlFor="agent-api-toggle">
+              <span className="settings-toggle-text">
+                Allow AI agents to sync collections (local API)
+              </span>
+              <input
+                id="agent-api-toggle"
+                type="checkbox"
+                role="switch"
+                className="settings-toggle-input"
+                checked={agentStatus?.enabled ?? false}
+                disabled={agentBusy || agentStatus === null}
+                onChange={handleAgentToggle}
+                aria-describedby="agent-api-help agent-api-status"
+              />
+              <span className="settings-toggle-track" aria-hidden="true">
+                <span className="settings-toggle-thumb" />
+              </span>
+            </label>
+            <p className="settings-help-text" id="agent-api-help">
+              Used by the mash-sync skill. Listens on 127.0.0.1 only, protected by a token.
+            </p>
+            <p
+              className={`settings-agent-status settings-agent-status--${agentStatusLine.tone}`}
+              id="agent-api-status"
+              role="status"
+              aria-live="polite"
+            >
+              <span className="settings-agent-status-dot" aria-hidden="true" />
+              {agentStatusLine.text}
+            </p>
           </section>
         </div>
       </div>

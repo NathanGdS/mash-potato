@@ -35,6 +35,8 @@ function parseKV(json: string): KVRow[] {
 
 const RequestEditor: React.FC<RequestEditorProps> = ({ request }) => {
   const updateRequest = useRequestsStore((s) => s.updateRequest);
+  // Bumped when the active request is reloaded after an external change (AI agent sync).
+  const activeRequestRevision = useRequestsStore((s) => s.activeRequestRevision);
   const { sendRequest, cancelRequest, isLoading, error: responseError } = useResponseStore();
   const { markDirty, markClean } = useTabsStore();
 
@@ -66,7 +68,8 @@ const RequestEditor: React.FC<RequestEditorProps> = ({ request }) => {
   const [showScriptDocs, setShowScriptDocs] = useState(false);
   const [showTestDocs, setShowTestDocs] = useState(false);
 
-  // Reset local state when the selected request changes
+  // Reset local state when the selected request changes, or when it was
+  // reloaded from the backend after an external change (activeRequestRevision).
   useEffect(() => {
     setMethod(request.method);
     setUrl(request.url);
@@ -80,7 +83,7 @@ const RequestEditor: React.FC<RequestEditorProps> = ({ request }) => {
     setTests(request.tests);
     setPreScript(request.pre_script ?? '');
     setPostScript(request.post_script ?? '');
-  }, [request.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [request.id, activeRequestRevision]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** True when the active request is a read-only history snapshot (not persisted). */
   const isEphemeral = request.collection_id === '';
