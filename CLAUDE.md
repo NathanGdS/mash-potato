@@ -66,6 +66,9 @@ The frontend calls Go methods via Wails' auto-generated JS bindings in `frontend
 | `openapi_import.go` | OpenAPI 3.x YAML/JSON parser; scaffolds collections from parsed specs |
 | `openapi_export.go` | Exports collections as OpenAPI 3.1 YAML (`ExportCollectionAsOpenAPI`) |
 | `runner.go` | Collection runner; executes requests in sequence, emits `RunResult` events |
+| `agent_sync.go` | `mash-sync v1` payload engine (`runSync`): validation, dry-run, merge/replace/copy, env vars |
+| `agent_api.go` | Local agent HTTP API (127.0.0.1, bearer token, discovery file `agent.json` beside the DB) used by the `mash-sync` skill |
+| `skills/mash-sync/` | Agent-neutral AI skill (SKILL.md + references); `install/` holds the per-OS installers |
 | `db/db.go` | SQLite init, WAL mode, foreign keys, schema migrations |
 | `db/collections.go` | Collection CRUD |
 | `db/requests.go` | Request CRUD with JSON-encoded headers/params |
@@ -189,7 +192,7 @@ Zustand stores own both state and async actions that call the Wails Go bindings.
 ## Spec-Driven Development
 
 This project uses a `.shadow/` directory for spec tracking:
-- `.shadow/counter` — current phase number (currently `0018`)
+- `.shadow/counter` — current phase number (currently `0025`)
 - `.shadow/features/<id>-<name>.md` — archived specs for completed phases
 - `.shadow/wip/<id>-<name>/root.md` — spec document for active phase
 - `.shadow/wip/<id>-<name>/spec_state.json` — user stories with acceptance criteria and status
