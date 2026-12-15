@@ -21,6 +21,12 @@ export namespace main {
     pre_script: string;
     post_script: string;
   }
+  export interface AgentAPIStatus {
+    enabled: boolean;
+    running: boolean;
+    port: number;
+    error: string;
+  }
 }
 
 export namespace db {
