@@ -12,6 +12,8 @@ package main
 //   - A dry-run performs zero writes and returns the same counts the real run
 //     would produce.
 //   - Existing environment variables are never overwritten.
+//   - Scripts are never written: payload scripts are rejected, and merge keeps
+//     the scripts of the requests it updates.
 //   - On a mid-way failure, newly created rows (collection / environment) are
 //     removed on a best-effort basis; with "replace" the old collection is only
 //     deleted after the new one has been fully written.
@@ -625,6 +627,13 @@ type syncCollectionPlan struct {
 	matches       []string          // per plan request: existing request id to update, or ""
 	existingOrder map[string][]string
 	deleted       int
+	// keptScripts holds the pre/post scripts of matched requests (merge only).
+	// Sync never writes scripts, so an update keeps the user's own.
+	keptScripts map[string]syncScripts
+}
+
+type syncScripts struct {
+	pre, post string
 }
 
 func syncFolderKey(id string, byID map[string]db.Folder, memo map[string]string, depth int) string {
@@ -680,9 +689,11 @@ func planSyncMerge(cp *syncCollectionPlan, plan *syncPlan) error {
 	}
 
 	byKey := map[string][]string{}
+	scripts := map[string]syncScripts{}
 	for _, r := range reqs {
 		k := requestMatchKey(r.Method, r.URL)
 		byKey[k] = append(byKey[k], r.ID)
+		scripts[r.ID] = syncScripts{pre: r.PreScript, post: r.PostScript}
 		fid := ""
 		if r.FolderID != nil {
 			fid = *r.FolderID
@@ -695,6 +706,7 @@ func planSyncMerge(cp *syncCollectionPlan, plan *syncPlan) error {
 			if !used[id] {
 				used[id] = true
 				cp.matches[i] = id
+				cp.keptScripts[id] = scripts[id]
 				break
 			}
 		}
@@ -751,6 +763,7 @@ func runSync(p SyncPayload, encKey []byte) (SyncResult, error) {
 		folderIDs:     map[string]string{},
 		matches:       make([]string, len(plan.requests)),
 		existingOrder: map[string][]string{},
+		keptScripts:   map[string]syncScripts{},
 	}
 	for i := range cols {
 		if cols[i].Name == plan.collection { // case-sensitive, same as OpenAPI import
@@ -902,9 +915,10 @@ func applySyncCollection(cp *syncCollectionPlan, plan *syncPlan) (colID, created
 		} else if err := db.RenameRequest(rid, pr.name); err != nil {
 			return colID, createdColID, fmt.Errorf("sync: rename request %q: %w", pr.name, err)
 		}
+		kept := cp.keptScripts[rid] // zero value (no scripts) for new requests
 		if err := db.UpdateRequest(
 			rid, pr.method, pr.url, pr.headers, pr.params, pr.bodyType, pr.body,
-			pr.authType, pr.authConfig, pr.timeoutSeconds, pr.tests, "", "",
+			pr.authType, pr.authConfig, pr.timeoutSeconds, pr.tests, kept.pre, kept.post,
 		); err != nil {
 			return colID, createdColID, fmt.Errorf("sync: update request %q: %w", pr.name, err)
 		}

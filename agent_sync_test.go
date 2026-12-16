@@ -587,6 +587,36 @@ func TestRunSync_Merge(t *testing.T) {
 	}
 }
 
+// Sync never carries scripts, so merging must not wipe the scripts the user
+// set on a matched request, while the payload still replaces the other fields.
+func TestRunSync_MergeKeepsUserScripts(t *testing.T) {
+	initSyncTestDB(t)
+	first := mustSync(t, samplePayload())
+	id := requestsByName(t, first.Collection.ID)["List users"].ID
+	if err := db.UpdateRequest(id, "GET", "{{baseUrl}}/users", "[]", "[]", "none", "", "none", "{}", 30,
+		"status == 200", "mp.env.set('a', '1')", "console.log('post')"); err != nil {
+		t.Fatal(err)
+	}
+
+	p := samplePayload()
+	p.Resolution = "merge"
+	res := mustSync(t, p)
+	if res.Counts.Updated != 4 {
+		t.Fatalf("updated = %d, want 4", res.Counts.Updated)
+	}
+
+	got, err := db.GetRequest(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PreScript != "mp.env.set('a', '1')" || got.PostScript != "console.log('post')" {
+		t.Errorf("scripts after merge: pre=%q post=%q", got.PreScript, got.PostScript)
+	}
+	if got.AuthType != "bearer" || got.Tests != "status == 200\nbody.items exists" {
+		t.Errorf("payload fields not applied: auth=%q tests=%q", got.AuthType, got.Tests)
+	}
+}
+
 func TestRunSync_MergeWithoutExistingCreates(t *testing.T) {
 	initSyncTestDB(t)
 	p := samplePayload()
