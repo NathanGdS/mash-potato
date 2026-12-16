@@ -13,9 +13,14 @@ vi.mock('../wailsjs/go/main/App', () => ({
 
 // Mock the stores to avoid real Wails calls.
 // useRequestsStore is called with a selector; useResponseStore is called without one.
+const requestsStoreState = vi.hoisted(() => ({ activeRequestRevision: 0 }));
+
 vi.mock('../store/requestsStore', () => {
   const updateRequest = vi.fn(() => Promise.resolve());
-  const store = { updateRequest };
+  const store = new Proxy({ updateRequest } as Record<string, unknown>, {
+    get: (target, key) =>
+      key === 'activeRequestRevision' ? requestsStoreState.activeRequestRevision : target[key as string],
+  });
   return {
     useRequestsStore: (selector?: (s: any) => any) =>
       selector ? selector(store) : store,
@@ -70,5 +75,23 @@ describe('RequestEditor — variable syntax (US-4)', () => {
     render(<RequestEditor request={makeRequest()} />);
     const urlInput = screen.getByRole('textbox', { name: /request url/i });
     expect(urlInput).toHaveAttribute('placeholder', expect.stringContaining('{{'));
+  });
+});
+
+describe('RequestEditor — external reload (agent sync)', () => {
+  it('re-syncs the form when activeRequestRevision changes for the same request id', () => {
+    requestsStoreState.activeRequestRevision = 0;
+    const { rerender } = render(<RequestEditor request={makeRequest({ url: '{{baseUrl}}/users' })} />);
+    const urlInput = screen.getByRole('textbox', { name: /request url/i });
+    expect(urlInput).toHaveValue('{{baseUrl}}/users');
+
+    // Same id, new data from the backend, but no revision bump: local state is kept.
+    rerender(<RequestEditor request={makeRequest({ url: '{{baseUrl}}/v2/users' })} />);
+    expect(urlInput).toHaveValue('{{baseUrl}}/users');
+
+    // Revision bump (reloadActiveRequest) applies the fresh data.
+    requestsStoreState.activeRequestRevision = 1;
+    rerender(<RequestEditor request={makeRequest({ url: '{{baseUrl}}/v2/users' })} />);
+    expect(screen.getByRole('textbox', { name: /request url/i })).toHaveValue('{{baseUrl}}/v2/users');
   });
 });

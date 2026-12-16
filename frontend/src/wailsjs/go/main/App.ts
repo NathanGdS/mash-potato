@@ -336,3 +336,22 @@ export function ExportCollectionAsOpenAPI(collectionId: string): Promise<string>
 export function ExportCollectionAsOpenAPIToFile(collectionId: string): Promise<void> {
   return _app()?.ExportCollectionAsOpenAPIToFile(collectionId);
 }
+
+// AgentAPIStatus describes the local agent HTTP API used by the mash-sync skill.
+export interface AgentAPIStatus {
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  error: string;
+}
+
+// GetAgentAPIStatus reports whether the local agent API is enabled and running.
+export function GetAgentAPIStatus(): Promise<AgentAPIStatus> {
+  return _app()?.GetAgentAPIStatus();
+}
+
+// SetAgentAPIEnabled persists the agent_api_enabled setting and starts/stops
+// the local agent API immediately.
+export function SetAgentAPIEnabled(enabled: boolean): Promise<void> {
+  return _app()?.SetAgentAPIEnabled(enabled);
+}

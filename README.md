@@ -87,6 +87,36 @@ Pre-built binaries are available for Windows, macOS, and Linux on the [Releases 
 
 ---
 
+## AI Agent Skill (mash-sync)
+
+`mash-sync` is a skill for AI coding agents (**Claude Code**, **Cursor**, **Codex**, **Antigravity**, **Gemini CLI**) that turns the API in your current project into a Mash Potato collection. The agent scans your routes, methods, params, bodies and auth, builds folders and `{{baseUrl}}` requests with tests, shows a dry-run summary, and after you confirm, syncs it into the running app through its local agent API (127.0.0.1 only, token protected). The sidebar refreshes live.
+
+Install it with one command (replace `claude` with `cursor`, `codex`, `antigravity`, `gemini`, a comma list, or `all`):
+
+```sh
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/NathanGdS/mash-potato/master/install/install.sh | sh -s -- --agent claude
+```
+
+```powershell
+# Windows (PowerShell)
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/NathanGdS/mash-potato/master/install/install.ps1))) -Agent claude
+```
+
+| Agent | Installed into (user scope) | With `--project` / `-Project` |
+|---|---|---|
+| Claude Code | `~/.claude/skills/mash-sync` | `.claude/skills/mash-sync` |
+| Cursor | `~/.cursor/skills/mash-sync` | `.cursor/skills/mash-sync` |
+| Codex | `~/.agents/skills/mash-sync` and `~/.codex/skills/mash-sync` | `.agents/skills/mash-sync` |
+| Antigravity | `~/.gemini/antigravity/skills/mash-sync` | `.agents/skills/mash-sync` |
+| Gemini CLI | `~/.gemini/skills/mash-sync` | `.gemini/skills/mash-sync` |
+
+Then open Mash Potato (keep **Settings > AI Agents > Allow AI agents to sync collections (local API)** on) and ask your agent: **"sync this API into Mash Potato"**.
+
+Uninstall with `--uninstall` / `-Uninstall`. All options (`--project`, `--ref`, `--source`, auto-detection) are documented in [install/README.md](install/README.md). The skill itself lives in [skills/mash-sync](skills/mash-sync).
+
+---
+
 ## Stack
 
 | Layer | Technology |

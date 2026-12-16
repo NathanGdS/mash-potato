@@ -34,6 +34,19 @@ type App struct {
 
 	// emitEvent is the Wails event emitter. Nil in tests (events are fire-and-forget).
 	emitEvent func(eventName string, optionalData ...interface{})
+
+	// Local agent API (agent_api.go). agent, agentErr are protected by agentMu.
+	// agentDir is the discovery-file directory ("" = <UserConfigDir>/mash-potato);
+	// set before startup, never changed afterwards.
+	agentMu  sync.Mutex
+	agent    *agentServer
+	agentErr string
+	agentDir string
+
+	// agentWriteMu serialises agent-API writes (sync, environment creation)
+	// with each other and with encryption-key rotation, so a sync can never
+	// encrypt a secret with a key that is being rotated away.
+	agentWriteMu sync.Mutex
 }
 
 // newApp creates an App instance.
@@ -64,6 +77,9 @@ func (a *App) startup(ctx context.Context) {
 	a.encKeyMu.Lock()
 	a.encKey = key
 	a.encKeyMu.Unlock()
+
+	// Local agent API for AI coding agents (non-fatal on failure).
+	a.startAgentAPIIfEnabled()
 }
 
 // CreateCollection validates the name, generates a UUID, persists to SQLite,
@@ -1157,6 +1173,10 @@ func (a *App) ExportRunReport(runResult RunCollectionResult) (string, error) {
 }
 
 func (a *App) RotateVarEncryptionKey() error {
+	// Block agent syncs for the whole rotation (see agentWriteMu).
+	a.agentWriteMu.Lock()
+	defer a.agentWriteMu.Unlock()
+
 	a.encKeyMu.RLock()
 	oldKey := make([]byte, len(a.encKey))
 	copy(oldKey, a.encKey)

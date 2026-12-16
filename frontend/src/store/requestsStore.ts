@@ -40,6 +40,21 @@ interface RequestsState {
 
   /** Directly set the active request without loading from the backend (e.g. from history). */
   setActiveRequest: (req: Request) => void;
+
+  /**
+   * Incremented whenever the active request is replaced by a fresh copy from the
+   * backend because it changed outside the editor (e.g. an AI agent sync).
+   * RequestEditor re-syncs its local form state when this value changes.
+   */
+  activeRequestRevision: number;
+
+  /**
+   * Re-load the active request from the backend after an external change and
+   * bump activeRequestRevision so the editor shows the fresh data.
+   * No-op for ephemeral (history) requests or when nothing is active.
+   * Resolves false when the request no longer exists in the backend.
+   */
+  reloadActiveRequest: () => Promise<boolean>;
 }
 
 export const useRequestsStore = create<RequestsState>((set, get) => ({
@@ -47,6 +62,7 @@ export const useRequestsStore = create<RequestsState>((set, get) => ({
   loadingFor: {},
   errorFor: {},
   activeRequest: null,
+  activeRequestRevision: 0,
 
   fetchRequests: async (collectionId: string) => {
     set((state) => ({
@@ -140,6 +156,24 @@ export const useRequestsStore = create<RequestsState>((set, get) => ({
 
   setActiveRequest: (req: Request) => {
     set({ activeRequest: req });
+  },
+
+  reloadActiveRequest: async () => {
+    const current = get().activeRequest;
+    if (!current || current.collection_id === '') return true;
+    let fresh: Request;
+    try {
+      fresh = await GetRequest(current.id);
+    } catch {
+      return false;
+    }
+    // Only apply if the user has not switched to another request meanwhile.
+    if (get().activeRequest?.id !== current.id) return true;
+    set((state) => ({
+      activeRequest: fresh,
+      activeRequestRevision: state.activeRequestRevision + 1,
+    }));
+    return true;
   },
 
   updateRequest: async (payload: main.RequestPayload) => {
