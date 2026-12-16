@@ -138,7 +138,7 @@ Send this message, filled from the dry-run result (`F` = `counts.folders`, `R` =
 
 Then, only if they apply:
 
-- Conflict: `Collection [<name>] already exists. Merge (default: updates <updated> requests matched by method + URL, adds <created>, keeps the rest), replace (deletes the existing collection first) or copy (creates "<name> (copy)")?`
+- Conflict: `Collection [<name>] already exists. Merge (default: updates <updated> requests matched by method + URL, replacing their headers, params, body, auth and tests but keeping their scripts; adds <created>; keeps the rest), replace (deletes the existing collection and all its requests, including your edits) or copy (creates "<name> (copy)")?`
 - `environment.created: true`: say the environment will be created.
 - `environment.variablesSkipped` contains `baseUrl`: replace `<url>` with `existing value, unchanged`.
 - `warnings`: list them verbatim.
@@ -165,6 +165,6 @@ manual import needed). Delete the temp payload file.
 | HTTP 403 | Request carried an `Origin` header or a non-local `Host` | Call `127.0.0.1`/`localhost` exactly as in `baseUrl`; do not add `Origin`. |
 | HTTP 409 on `/v1/sync` | Collection exists and `resolution` was `""` | Ask merge (default) / replace / copy, then resend with that `resolution`. |
 | HTTP 409 on `POST /v1/environments` | Environment name already exists | Use the existing one by `name`. |
-| HTTP 400 | Validation failed: `{"error":"...","details":[...]}` | Fix every detail (method, bodyType, authType, empty names, empty collection) and retry. |
+| HTTP 400 | Validation failed: `{"error":"...","details":[...]}` | Fix every detail (method, bodyType, authType, empty names, empty collection, non-empty scripts) and retry. |
 | Body too large error | Payload over 10 MiB | Split by folder into several syncs; every sync after the first uses `"resolution": "merge"`. |
-| HTTP 500 | Write failed mid-way (app rolled back a new collection) | Report the `error` to the user; do not retry blindly. |
+| HTTP 500 | Write failed mid-way (a new collection is removed; a merge may be partly applied) | Report the `error` to the user; do not retry blindly. |

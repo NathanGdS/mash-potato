@@ -32,7 +32,8 @@ and one-line installers per OS/agent.
 
 **US-1 — Sync engine (`agent_sync.go`)**
 - `runSync(SyncPayload, encKey) (SyncResult, error)`; validation-first (all errors at once, no writes), dry-run with zero writes.
-- Conflict handling: `""` → `*SyncConflictError` (dry-run reports `conflict:true`), `merge` (match by METHOD+URL, update in place, add new, reuse folders by path), `replace` (single transaction, old deleted last), `copy` (`name (copy)`, `(copy 2)`…).
+- Conflict handling: `""` → `*SyncConflictError` (dry-run reports `conflict:true`), `merge` (match by METHOD+URL, update in place keeping the request's scripts, add new, reuse folders by path; not rolled back on a mid-way failure), `replace` (new collection written first, old one deleted last in one transaction), `copy` (`name (copy)`, `(copy 2)`…).
+- Scripts are never written: a non-empty `preScript`/`postScript` is a validation error (they could reach the network and read every variable unseen by the user).
 - Environment by id/name (case-insensitive), optional create, `setActive`; variables only added when absent; secrets encrypted with the app key.
 - `validateAssertionLine` is a strict subset of `httpclient.EvaluateAssertions` (cross-check test); invalid test lines dropped with warnings. Rejects `[`, `]`, `*` in body paths.
 

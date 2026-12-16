@@ -46,11 +46,11 @@ creates the environment in the same call.
 | `authConfig` | object | `{}` | `bearer`: `{"token":"{{token}}"}`; `basic`: `{"username":"{{username}}","password":"{{password}}"}`; `apikey`: `{"keyName":"X-API-Key","keyValue":"{{apiKey}}","addTo":"header"}` (`addTo`: `"header"` \| `"query"`). |
 | `timeoutSeconds` | int | `30` | |
 | `tests` | string array | `[]` | One assertion per item, see `tests-dsl.md`. Invalid lines are dropped with a warning (not fatal). |
-| `preScript` | string | `""` | Leave empty. |
-| `postScript` | string | `""` | Leave empty. |
+| `preScript` | string | `""` | Not supported: omit it. Any non-empty value is a validation error. |
+| `postScript` | string | `""` | Not supported: omit it. Any non-empty value is a validation error. |
 
 Validation (HTTP 400 with `details`, nothing written): empty `collection`; empty folder/request
-`name`; unknown `method`, `bodyType` or `authType`. Targeting an environment that does not exist with
+`name`; unknown `method`, `bodyType` or `authType`; a non-empty `preScript`/`postScript`. Targeting an environment that does not exist with
 `create: false` is also an error: use `create: true` unless the user wants an existing environment only.
 
 ## Resolutions
@@ -59,9 +59,12 @@ Only matter when a collection named `collection` already exists.
 
 - `""` - dry run reports `"conflict": true` and the existing id; a real run returns HTTP 409.
 - `merge` (default choice) - reuse the existing collection; create missing folders by path; match
-  requests by (METHOD, URL) anywhere in the collection and update all their fields (they stay in their
-  current folder); otherwise create. Nothing is deleted.
-- `replace` - delete the existing collection, then create it fresh.
+  requests by (METHOD, URL) anywhere in the collection and update them (they stay in their current
+  folder); otherwise create. An update replaces the name, headers, params, body, auth, timeout and
+  tests with the payload's; the request's scripts are kept. Nothing is deleted. If a merge fails
+  midway (HTTP 500), the requests written before the failure stay updated: it is not rolled back.
+- `replace` - create the collection fresh, then delete the existing one (with all its requests and
+  folders) once everything else succeeded.
 - `copy` - create `"<name> (copy)"` (then `" (copy 2)"`, ... if taken).
 
 ## Result (HTTP 200)
