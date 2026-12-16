@@ -212,6 +212,43 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);co
 .more div{padding:22px 0;border-top:1px solid var(--rule)}
 .more p{margin:0;font-size:16px;color:var(--muted)}
 
+/* ── AI agents ────────────────────────────────────────── */
+#ai{background:var(--bg)}
+.ai-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:start}
+.ai-copy p{margin:0 0 14px;max-width:44ch;color:var(--text-2)}
+.steps{list-style:none;margin:28px 0 0;padding:0;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:36px 1fr;gap:14px;align-items:baseline;padding:14px 0;border-top:1px solid var(--rule);color:var(--text-2);font-size:16px}
+.steps li::before{content:counter(step);font:700 14px/1 var(--mono);color:var(--bg);background:var(--butter);border-radius:8px;width:28px;height:28px;display:grid;place-items:center;transform:translateY(-2px)}
+.steps b{color:var(--text);font-weight:600}
+.chat{display:grid;gap:14px;font:13.5px/1.6 var(--mono)}
+.chat .ln{display:grid;grid-template-columns:58px 1fr;gap:12px;transition:opacity .35s,transform .35s}
+.chat.anim .ln{opacity:0;transform:translateY(6px)}
+.chat.anim .ln.on{opacity:1;transform:none}
+.chat .who{color:#6b7394;text-align:right;user-select:none}
+.chat .who.you{color:var(--butter)}
+.chat .who.bot{color:var(--gravy)}
+.chat .msg{color:#c9cede;overflow-wrap:anywhere}
+.chat .msg .ok{color:var(--get)}
+.chat .msg .dim{color:#6b7394}
+.chat .msg b{color:#e6ecf4;font-weight:600}
+.chat .ask{background:#161c26;border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--butter);border-radius:8px;padding:10px 12px;color:#e6ecf4}
+.chat .ask .v{color:var(--gravy)}
+.install{margin-top:72px;padding-top:40px;border-top:1px solid var(--rule-strong)}
+.install h3{margin-bottom:6px}
+.install > p{margin:0 0 22px;color:var(--muted);font-size:16px}
+.pick{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-bottom:14px}
+.pick .cg-tabs{margin:0}
+.pick-label{font-size:13px;color:var(--muted);font-weight:600;margin-right:4px}
+.install .cmd{margin-top:6px;align-items:flex-start}
+.install .cmd code{white-space:normal;overflow-wrap:anywhere;overflow:visible;line-height:1.55;padding-top:5px}
+.install .cmd .p{padding-top:5px}
+.install .hint{font-size:14px;color:var(--muted);margin:12px 0 0}
+.install .hint a{color:var(--butter);font-weight:600}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px;margin-top:56px}
+.trust div{padding:22px 0;border-top:1px solid var(--rule)}
+.trust h4{font-size:20px;margin:0 0 6px;font-weight:700;letter-spacing:-.015em;font-variation-settings:"opsz" 32,"wdth" 92;color:var(--text)}
+.trust p{margin:0;font-size:16px;color:var(--muted)}
+
 /* ── Manifesto ────────────────────────────────────────── */
 .manifesto{background:var(--bg-3);color:var(--on-ink);overflow:hidden;position:relative}
 .manifesto .blob{position:absolute;right:-180px;top:50%;width:640px;transform:translateY(-50%) rotate(-12deg);opacity:.55}
@@ -260,7 +297,9 @@ footer p{margin:14px 0 0;max-width:40ch}
 
 /* ── Responsive ───────────────────────────────────────── */
 @media (max-width:960px){
-  .feat,.src{grid-template-columns:minmax(0,1fr)}
+  .feat,.src,.ai-grid{grid-template-columns:minmax(0,1fr)}
+  .ai-grid{gap:36px}
+  .trust{grid-template-columns:1fr}
   .hero-lower{grid-template-columns:minmax(0,1fr) 220px;align-items:start}
   .spud{margin-top:0}
   .bubble{font-size:13px;max-width:170px;padding:9px 12px}
@@ -317,6 +356,10 @@ footer p{margin:14px 0 0;max-width:40ch}
   .cmd{align-items:flex-start;padding:12px 10px 12px 14px}
   .cmd code{white-space:normal;overflow-wrap:anywhere;overflow:visible;line-height:1.5}
   .panel{font-size:12.5px;padding:18px}
+  .chat .ln{grid-template-columns:1fr;gap:2px}
+  .chat .who{text-align:left}
+  .install{margin-top:48px}
+  .pick{gap:10px}
   .os.is-you{order:-1}
   .manifesto .blob{display:none}
   .env{display:none}
@@ -355,6 +398,7 @@ pre,code,.win,.win *,.panel,.cmd,.cmd *{font-variant-ligatures:none;font-feature
     <ul>
       <li class="nav-sec"><a href="#try">Demo</a></li>
       <li class="nav-sec"><a href="#features">Features</a></li>
+      <li class="nav-sec"><a href="#ai">AI agents</a></li>
       <li class="nav-dl"><a href="#download">Download</a></li>
       <li><a class="gh" href="https://github.com/NathanGdS/mash-potato" aria-label="Mash Potato on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-label">GitHub</span><span class="stars" id="stars" hidden></span></a></li>
     </ul>
@@ -562,6 +606,64 @@ console.<span class="f">log</span>(<span class="s">"token refreshed"</span>, tok
       <div><h4>History</h4><p>The last 100 requests with full responses. Diff any two of them.</p></div>
       <div><h4>Auth built in</h4><p>Bearer token, Basic auth and API key, with variables in every field.</p></div>
       <div><h4>Your colors</h4><p>Dark, light or follow the system, with eight accent colors to pick from.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="ai" aria-labelledby="ai-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="ai-h">Your agent reads the code. Mash Potato gets the collection.</h2>
+      <p>Install the <code>mash-sync</code> skill in your coding agent, open an API project and ask it to sync. It finds every route and writes requests with tests, then puts them into the app you already have open.</p>
+    </div>
+
+    <div class="ai-grid">
+      <div class="ai-copy">
+        <p>No exporting, no import dialog, no hand-typing forty endpoints. The agent scans the routes and asks which environment to use, then shows you what it will create before it writes anything.</p>
+        <ol class="steps">
+          <li><span><b>Scan.</b> Routes, methods, path and query params, bodies, auth and the base URL, for Express, NestJS, FastAPI, Django, Spring, Go, Rails, Laravel, ASP.NET and more.</span></li>
+          <li><span><b>Build.</b> A collection named after the project, a folder per resource, <code>{{baseUrl}}</code> in every URL and status and body tests on every request.</span></li>
+          <li><span><b>Confirm.</b> Pick an environment (it suggests <code>Local</code>), then approve the summary or tweak the name.</span></li>
+          <li><span><b>Sync.</b> The collection shows up in the sidebar right away. Run the skill again later to merge new endpoints in.</span></li>
+        </ol>
+      </div>
+
+      <div class="panel chat" id="chat" aria-label="Example conversation with a coding agent using the mash-sync skill">
+        <div class="ln"><span class="who you">you</span><span class="msg">sync this API into Mash Potato</span></div>
+        <div class="ln"><span class="who bot">agent</span><span class="msg"><span class="ok">✓</span> Mash Potato is running on 127.0.0.1<br><span class="ok">✓</span> Scanned <b>crud-app</b>: Go net/http, 7 routes<br><span class="dim">Environments found: Global. Suggesting Local (new).</span></span></div>
+        <div class="ln"><span class="who bot">agent</span><span class="msg ask">Scanned crud-app. I will import 1 collection [<span class="v">crud-app</span>] with 2 folders and 7 requests (20 tests) into Mash Potato, using environment [<span class="v">Local</span>] (baseUrl = http://localhost:3000). Confirm, or adjust name, environment or anything else?</span></div>
+        <div class="ln"><span class="who you">you</span><span class="msg">confirm</span></div>
+        <div class="ln"><span class="who bot">agent</span><span class="msg"><span class="ok">✓</span> Synced <b>crud-app</b>: 7 requests created, 20 tests, Local is active.<br><span class="dim">It is already in your sidebar.</span></span></div>
+      </div>
+    </div>
+
+    <div class="install" id="install">
+      <h3>Install the skill</h3>
+      <p>Pick your agent and system, then run the command in a terminal. To remove it later, run the same command with <code>--uninstall</code> <span class="nb">(<code>-Uninstall</code> on Windows)</span>.</p>
+      <div class="pick">
+        <div class="cg-tabs" role="tablist" aria-label="Coding agent">
+          <span class="pick-label">Agent</span>
+          <button role="tab" aria-selected="true" data-agent="claude">Claude Code</button>
+          <button role="tab" aria-selected="false" data-agent="cursor">Cursor</button>
+          <button role="tab" aria-selected="false" data-agent="codex">Codex</button>
+          <button role="tab" aria-selected="false" data-agent="antigravity">Antigravity</button>
+          <button role="tab" aria-selected="false" data-agent="gemini">Gemini CLI</button>
+          <button role="tab" aria-selected="false" data-agent="all">All</button>
+        </div>
+        <div class="cg-tabs" role="tablist" aria-label="Operating system">
+          <span class="pick-label">System</span>
+          <button role="tab" aria-selected="true" data-shell="sh">macOS / Linux</button>
+          <button role="tab" aria-selected="false" data-shell="ps">Windows</button>
+        </div>
+      </div>
+      <div class="cmd"><span class="p" id="ai-prompt">$</span><code id="ai-cmd">curl -fsSL https://raw.githubusercontent.com/NathanGdS/mash-potato/master/install/install.sh | sh -s -- --agent claude</code><button class="copy">Copy</button></div>
+      <p class="hint" id="ai-hint">Then open Mash Potato, open your API project in the agent and say <b>"sync this API into Mash Potato"</b>. More options in the <a href="https://github.com/NathanGdS/mash-potato/tree/master/install">installer docs</a>.</p>
+    </div>
+
+    <div class="trust">
+      <div><h4>Asks before it writes</h4><p>Every sync starts with a dry run. Nothing reaches the app until you confirm the summary.</p></div>
+      <div><h4>Stays on your machine</h4><p>The app listens on 127.0.0.1 only, behind a token that changes on every start. You can turn it off in Settings &gt; AI Agents.</p></div>
+      <div><h4>Safe to run again</h4><p>Merge picks up new endpoints, replace starts fresh, copy keeps both. Your variable values are never overwritten.</p></div>
     </div>
   </div>
 </section>
@@ -860,6 +962,34 @@ console.<span class="f">log</span>(<span class="s">"token refreshed"</span>, tok
   /* ── Downloads from the latest GitHub release ────── */
   const ua = navigator.userAgent;
   const os = /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) ? 'linux' : null;
+
+  /* ── AI agent skill installer picker ─────────────── */
+  const RAW = 'https://raw.githubusercontent.com/NathanGdS/mash-potato/master/install';
+  const ai = { agent: 'claude', shell: os === 'windows' ? 'ps' : 'sh' };
+  function renderInstall(){
+    $('ai-prompt').textContent = ai.shell === 'ps' ? 'PS>' : '$';
+    $('ai-cmd').textContent = ai.shell === 'ps'
+      ? `& ([scriptblock]::Create((irm ${RAW}/install.ps1))) -Agent ${ai.agent}`
+      : `curl -fsSL ${RAW}/install.sh | sh -s -- --agent ${ai.agent}`;
+    document.querySelectorAll('[data-agent]').forEach(b => b.setAttribute('aria-selected', b.dataset.agent === ai.agent));
+    document.querySelectorAll('[data-shell]').forEach(b => b.setAttribute('aria-selected', b.dataset.shell === ai.shell));
+  }
+  document.querySelectorAll('[data-agent]').forEach(b => b.addEventListener('click', () => { ai.agent = b.dataset.agent; renderInstall(); }));
+  document.querySelectorAll('[data-shell]').forEach(b => b.addEventListener('click', () => { ai.shell = b.dataset.shell; renderInstall(); }));
+  renderInstall();
+
+  /* ── Agent conversation plays once when scrolled into view ── */
+  const chat = $('chat');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    chat.classList.add('anim');
+    const lines = [...chat.querySelectorAll('.ln')];
+    const io = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      lines.forEach((l, i) => setTimeout(() => l.classList.add('on'), 250 + i * 650));
+    }, { threshold: .35 });
+    io.observe(chat);
+  }
   const osName = { windows:'Windows', mac:'macOS', linux:'Linux' };
   if (os){
     document.querySelector(`.os[data-os="${os}"]`).classList.add('is-you');
