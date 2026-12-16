@@ -62,8 +62,10 @@ type SyncRequest struct {
 	AuthConfig     map[string]string `json:"authConfig"`
 	TimeoutSeconds int               `json:"timeoutSeconds"`
 	Tests          []string          `json:"tests"`
-	PreScript      string            `json:"preScript"`
-	PostScript     string            `json:"postScript"`
+	// PreScript / PostScript are decoded only so validation can reject them
+	// with a clear message; sync never writes scripts.
+	PreScript  string `json:"preScript"`
+	PostScript string `json:"postScript"`
 }
 
 // SyncKV is a header / query param row. Enabled defaults to true when omitted.
@@ -264,8 +266,6 @@ type syncPlanRequest struct {
 	authConfig     string
 	timeoutSeconds int
 	tests          string
-	preScript      string
-	postScript     string
 }
 
 type syncPlan struct {
@@ -436,8 +436,16 @@ func normaliseSyncRequest(r SyncRequest, loc, folderDisplay string) (syncPlanReq
 		pr.timeoutSeconds = r.TimeoutSeconds
 	}
 
-	pr.preScript = r.PreScript
-	pr.postScript = r.PostScript
+	// Scripts run with network access (doRequest) and can read every
+	// environment variable (mp.env.get), yet the user never sees them in the
+	// dry-run summary they confirm. Sync therefore never writes scripts; merge
+	// keeps whatever scripts the user set on matched requests.
+	if strings.TrimSpace(r.PreScript) != "" {
+		errs = append(errs, at("preScript is not supported by sync; leave it empty"))
+	}
+	if strings.TrimSpace(r.PostScript) != "" {
+		errs = append(errs, at("postScript is not supported by sync; leave it empty"))
+	}
 
 	warnPrefix := pr.name
 	if folderDisplay != "" {
@@ -896,7 +904,7 @@ func applySyncCollection(cp *syncCollectionPlan, plan *syncPlan) (colID, created
 		}
 		if err := db.UpdateRequest(
 			rid, pr.method, pr.url, pr.headers, pr.params, pr.bodyType, pr.body,
-			pr.authType, pr.authConfig, pr.timeoutSeconds, pr.tests, pr.preScript, pr.postScript,
+			pr.authType, pr.authConfig, pr.timeoutSeconds, pr.tests, "", "",
 		); err != nil {
 			return colID, createdColID, fmt.Errorf("sync: update request %q: %w", pr.name, err)
 		}
