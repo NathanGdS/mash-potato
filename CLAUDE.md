@@ -67,6 +67,10 @@ The frontend calls Go methods via Wails' auto-generated JS bindings in `frontend
 | `openapi_export.go` | Exports collections as OpenAPI 3.1 YAML (`ExportCollectionAsOpenAPI`) |
 | `runner.go` | Collection runner; executes requests in sequence, emits `RunResult` events |
 | `agent_sync.go` | `mash-sync v1` payload engine (`runSync`): validation, dry-run, merge/replace/copy, env vars |
+| `app_update.go` | Updater bindings (`CheckForUpdates`, `InstallUpdate`, …), `main.appVersion` (set by `-ldflags` in releases), `update:status` event |
+| `updater/` | Self-update: `latest.json` manifest, sha256 + ed25519 verification (`key.go` holds the public key), installer / in-place replace / manual per platform |
+| `tools/releasetool/` | `keygen` and `manifest` (signs release assets in CI with secret `MASH_POTATO_UPDATE_KEY`) |
+| `build/windows/installer/project.nsi` | Wails NSIS template + `/WAITPID` and `/RELAUNCH` for silent updates |
 | `agent_api.go` | Local agent HTTP API (127.0.0.1, bearer token, discovery file `agent.json` beside the DB) used by the `mash-sync` skill |
 | `skills/mash-sync/` | Agent-neutral AI skill (SKILL.md + references); `install/` holds the per-OS installers |
 | `db/db.go` | SQLite init, WAL mode, foreign keys, schema migrations |
@@ -117,6 +121,7 @@ The SQLite database is stored in the OS user config directory (resolved at runti
 | `runnerStore` | Collection runner state and results |
 | `historyStore` | Request history list |
 | `settingsStore` | App settings (theme, timeout, etc.) |
+| `updateStore` | In-app updater status, install confirmation, auto-check setting |
 
 **Hooks:**
 
@@ -173,6 +178,8 @@ The SQLite database is stored in the OS user config directory (resolved at runti
 | `HeadersDiffTable.tsx` | Headers diff table |
 | `SettingsPanel.tsx` | App settings panel |
 | `NewCollectionModal.tsx` | New collection creation modal |
+| `UpdateBanner.tsx` | Top banner: update available / downloading / failed |
+| `UpdateSettingsSection.tsx` | Settings → Updates (version, auto-check toggle, Check for updates) |
 
 ### State management pattern
 Zustand stores own both state and async actions that call the Wails Go bindings. Components read state and dispatch actions from the store — no local component state for data that needs persistence.
