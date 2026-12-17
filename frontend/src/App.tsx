@@ -11,12 +11,14 @@ import SettingsPanel from './components/SettingsPanel';
 import SearchPalette from './components/SearchPalette';
 import DiffViewer from './components/DiffViewer';
 import Toast from './components/Toast';
+import UpdateBanner from './components/UpdateBanner';
 import { useRequestsStore } from './store/requestsStore';
 import { useResponseStore } from './store/responseStore';
 import { useTabsStore } from './store/tabsStore';
 import { useHistoryStore } from './store/historyStore';
 import { useEnvironmentsStore } from './store/environmentsStore';
 import { useAgentEvents } from './hooks/useAgentEvents';
+import { useUpdateEvents } from './hooks/useUpdateEvents';
 import './styles/themes/dark.css';
 import './styles/themes/light.css';
 import './styles/accents.css';
@@ -76,6 +78,9 @@ const App: React.FC = () => {
 
   // Live-refresh the UI when an AI agent syncs data through the local agent API.
   useAgentEvents();
+
+  // In-app updater: status events, initial version/status.
+  useUpdateEvents();
 
   // Load environments immediately on app mount so they're available before panels open.
   useEffect(() => {
@@ -210,6 +215,7 @@ const App: React.FC = () => {
         aria-orientation="vertical"
       />
       <main className="app-main">
+        <UpdateBanner />
         <div className="app-topbar">
           <span className="app-brand">
             🥔 <strong>Mash</strong> Potato

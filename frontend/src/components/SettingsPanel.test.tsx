@@ -6,6 +6,14 @@ vi.mock('../wailsjs/go/main/App', () => ({
   SetRunnerLoopLimit: vi.fn(() => Promise.resolve()),
   GetAgentAPIStatus: vi.fn(),
   SetAgentAPIEnabled: vi.fn(),
+  CheckForUpdates: vi.fn(),
+  DismissUpdate: vi.fn(),
+  GetAppVersion: vi.fn(),
+  GetAutoUpdateEnabled: vi.fn(),
+  GetUpdateStatus: vi.fn(),
+  InstallUpdate: vi.fn(),
+  OpenReleasePage: vi.fn(),
+  SetAutoUpdateEnabled: vi.fn(),
 }));
 
 vi.mock('../context/ThemeContext', () => ({

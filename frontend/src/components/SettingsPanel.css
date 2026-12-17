@@ -324,3 +324,83 @@
 .settings-agent-status--error .settings-agent-status-dot {
   background: var(--color-red);
 }
+
+/* ── Updates section ──────────────────────────────────── */
+.settings-version-value {
+  font-size: 12px;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+.settings-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.settings-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.settings-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.settings-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.settings-btn--primary:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--accent-hover, var(--accent));
+  background: var(--accent-hover, var(--accent));
+}
+
+.settings-update-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-yellow, #eab308) 45%, var(--border));
+  border-radius: var(--radius-sm, 4px);
+  background: color-mix(in srgb, var(--color-yellow, #eab308) 8%, transparent);
+}
+
+.settings-link-btn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.settings-link-btn:hover {
+  text-decoration: underline;
+}

@@ -8,6 +8,7 @@ import {
   SetAgentAPIEnabled,
   SetRunnerLoopLimit,
 } from '../wailsjs/go/main/App';
+import UpdateSettingsSection from './UpdateSettingsSection';
 import './SettingsPanel.css';
 
 interface SettingsPanelProps {
@@ -328,6 +329,9 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({ isOpen, onClose }) => {
               {agentStatusLine.text}
             </p>
           </section>
+
+          {/* Updates section */}
+          <UpdateSettingsSection />
         </div>
       </div>
     </>
