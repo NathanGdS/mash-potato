@@ -13,16 +13,17 @@ Built with [Wails v2](https://wails.io/), combining a Go backend with a React/Ty
 
 ## Download
 
-Pre-built binaries are available for Windows, macOS, and Linux on the [Releases page](https://github.com/NathanGdS/mash-potato/releases).
+Pre-built binaries for Windows, macOS, and Linux are on the [latest release](https://github.com/NathanGdS/mash-potato/releases/latest) (`<version>` is the release number, e.g. `0.2.1`).
 
-| Platform | File |
-|---|---|
-| Windows (64-bit) | `mash-potato-windows-amd64.exe` |
-| macOS (Apple Silicon) | `mash-potato-darwin-arm64` |
-| macOS (Intel) | `mash-potato-darwin-amd64` |
-| Linux (64-bit) | `mash-potato-linux-amd64` |
+| Platform | File | Notes |
+|---|---|---|
+| Windows (64-bit) | `mash-potato-<version>-windows-amd64-setup.exe` | Installer (recommended): Start menu entry, one-click updates |
+| Windows (64-bit) | `mash-potato-<version>-windows-amd64.exe` | Portable: run it from any folder you can write to |
+| macOS (Apple Silicon + Intel) | `mash-potato-<version>-macos-universal.dmg` | Also as a `.zip` of the `.app` |
+| Linux (64-bit) | `mash-potato-<version>-linux-amd64.tar.gz` | Portable binary; updates itself |
+| Linux (64-bit) | `mash-potato-<version>-linux-amd64.deb` | Debian/Ubuntu package |
 
-> No installation required — download, run, done.
+> The builds are not code-signed yet: Windows SmartScreen and macOS Gatekeeper may warn on first launch.
 
 ### Updates
 
