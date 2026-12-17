@@ -355,3 +355,75 @@ export function GetAgentAPIStatus(): Promise<AgentAPIStatus> {
 export function SetAgentAPIEnabled(enabled: boolean): Promise<void> {
   return _app()?.SetAgentAPIEnabled(enabled);
 }
+
+// ── In-app updater (app_update.go) ─────────────────────────────────────────
+
+export type UpdateState =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'installing'
+  | 'error';
+
+// installer: silent setup (Windows); replace: in-place swap (portable);
+// manual: the user downloads it from the release page.
+export type UpdateMode = 'installer' | 'replace' | 'manual';
+
+// UpdateStatus mirrors updater.Status; it is also the payload of the
+// "update:status" event.
+export interface UpdateStatus {
+  state: UpdateState;
+  currentVersion: string;
+  latestVersion: string;
+  notesUrl: string;
+  /** Download progress 0–100, or -1 when the size is unknown. */
+  progress: number;
+  error: string;
+  mode: UpdateMode;
+  devBuild: boolean;
+  dismissed: boolean;
+  checkedAt: string;
+}
+
+// GetAppVersion returns the running version ("0.0.0" for dev builds).
+export function GetAppVersion(): Promise<string> {
+  return _app()?.GetAppVersion();
+}
+
+// GetUpdateStatus returns the updater's current status.
+export function GetUpdateStatus(): Promise<UpdateStatus> {
+  return _app()?.GetUpdateStatus();
+}
+
+// CheckForUpdates checks GitHub for a newer release now.
+export function CheckForUpdates(): Promise<UpdateStatus> {
+  return _app()?.CheckForUpdates();
+}
+
+// InstallUpdate downloads, verifies and installs the pending update, then
+// restarts the app (or opens the release page when it can't self-update).
+export function InstallUpdate(): Promise<void> {
+  return _app()?.InstallUpdate();
+}
+
+// DismissUpdate hides the update notice until a newer version or a manual check.
+export function DismissUpdate(): Promise<void> {
+  return _app()?.DismissUpdate();
+}
+
+// OpenReleasePage opens the latest release's notes in the browser.
+export function OpenReleasePage(): Promise<void> {
+  return _app()?.OpenReleasePage();
+}
+
+// GetAutoUpdateEnabled reports whether automatic update checks are on.
+export function GetAutoUpdateEnabled(): Promise<boolean> {
+  return _app()?.GetAutoUpdateEnabled();
+}
+
+// SetAutoUpdateEnabled turns automatic update checks on or off.
+export function SetAutoUpdateEnabled(enabled: boolean): Promise<void> {
+  return _app()?.SetAutoUpdateEnabled(enabled);
+}

@@ -24,6 +24,18 @@ Pre-built binaries are available for Windows, macOS, and Linux on the [Releases 
 
 > No installation required — download, run, done.
 
+### Updates
+
+Mash Potato checks GitHub releases at startup and every 6 hours (turn it off in **Settings → Updates**, which also has a **Check for updates** button). When a new version is out, a banner offers to update:
+
+| Copy | What "Update now" does |
+|---|---|
+| Windows, installed with the setup | Downloads the new setup, verifies it and runs it silently; the app closes and reopens (Windows may ask for administrator permission). |
+| Windows portable `.exe`, Linux `.tar.gz` | Downloads the new binary, verifies it, swaps it in place and restarts. |
+| macOS, Linux `.deb`, read-only folders | Opens the release page to download it. |
+
+Every download is checked against a sha256 and an ed25519 signature made with the release key before anything is installed.
+
 ---
 
 ## Features
@@ -84,6 +96,7 @@ Pre-built binaries are available for Windows, macOS, and Linux on the [Releases 
 - **Theme** — Dark, Light, or System theme with 8 accent color presets
 - **Persistent Storage** — SQLite database in the OS user config directory
 - **Settings** — configurable timeout, theme, accent color, and other app preferences
+- **Auto Update** — background update checks, a "Check for updates" button and one-click signed updates
 
 ---
 
@@ -183,6 +196,20 @@ make build
 
 The compiled binary is output to `build/bin/`.
 
+### Releasing
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which stamps the version into the binary (`-ldflags "-X main.appVersion=X.Y.Z"`), builds every platform and publishes the release with a signed `latest.json` for the in-app updater.
+
+The signing key's private half must be in the repository secret `MASH_POTATO_UPDATE_KEY`; its public half is `updater/key.go`. To rotate it:
+
+```bash
+go run ./tools/releasetool keygen -out update-signing-key.txt   # prints the new public key
+gh secret set MASH_POTATO_UPDATE_KEY < update-signing-key.txt
+# put the printed public key in updater/key.go, then delete update-signing-key.txt
+```
+
+Copies built with the old key will not accept updates signed with the new one.
+
 ---
 
 ## Testing
@@ -211,6 +238,9 @@ mash-potato/
 ├── openapi_import.go           # OpenAPI 3.x spec parser and collection scaffolder
 ├── openapi_export.go           # Collection → OpenAPI 3.1 YAML exporter
 ├── runner.go                   # Collection runner with event emission
+├── app_update.go               # Updater bindings (check, install, auto-check setting)
+├── updater/                    # Signed self-update: manifest, verification, install per platform
+├── tools/releasetool/          # Release signing key + latest.json generation (CI)
 ├── db/                         # SQLite layer
 │   ├── db.go                   # Init, WAL mode, schema migrations
 │   ├── collections.go          # Collection CRUD
@@ -289,6 +319,7 @@ request_history(id, method, url, headers, params, body_type, body, response_stat
 | `runnerStore` | Collection runner state and results |
 | `historyStore` | Request history list |
 | `settingsStore` | App settings (theme, timeout, etc.) |
+| `updateStore` | In-app updater status and actions |
 
 ## Hooks
 

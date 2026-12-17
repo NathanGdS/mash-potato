@@ -48,6 +48,9 @@ vi.mock('./store/historyStore', () => ({
 const mockUseAgentEvents = vi.fn();
 vi.mock('./hooks/useAgentEvents', () => ({ useAgentEvents: () => mockUseAgentEvents() }));
 
+const mockUseUpdateEvents = vi.fn();
+vi.mock('./hooks/useUpdateEvents', () => ({ useUpdateEvents: () => mockUseUpdateEvents() }));
+
 // Mock all sidebar/heavy child components
 vi.mock('./components/Sidebar', () => ({ default: () => <div data-testid="sidebar" /> }));
 vi.mock('./components/TabBar', () => ({ default: () => null }));
@@ -59,6 +62,7 @@ vi.mock('./components/CollectionRunner', () => ({ default: () => null }));
 vi.mock('./components/SettingsPanel', () => ({ default: () => null }));
 vi.mock('./components/SearchPalette', () => ({ default: () => null }));
 vi.mock('./components/DiffViewer', () => ({ default: () => null }));
+vi.mock('./components/UpdateBanner', () => ({ default: () => <div data-testid="update-banner" /> }));
 vi.mock('./context/ThemeContext', () => ({
   ThemeProvider: ({ children }: any) => children,
   useTheme: () => ({ theme: 'dark', accentColor: 'violet', setTheme: vi.fn(), setAccentColor: vi.fn() }),
@@ -81,5 +85,13 @@ describe('App mount — agent events', () => {
   it('subscribes to agent events once at the app root', () => {
     render(<App />);
     expect(mockUseAgentEvents).toHaveBeenCalled();
+  });
+});
+
+describe('App mount — updater', () => {
+  it('subscribes to update events and renders the update banner', () => {
+    const { getByTestId } = render(<App />);
+    expect(mockUseUpdateEvents).toHaveBeenCalled();
+    expect(getByTestId('update-banner')).toBeInTheDocument();
   });
 });

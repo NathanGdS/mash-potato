@@ -10,12 +10,17 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"mash-potato/db"
+	"mash-potato/updater"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {
+	// After an in-place update: wait for the replaced process to exit, drop
+	// the updater's own flag and remove the previous executable.
+	os.Args = updater.HandleStartupArgs(os.Args)
+
 	// Resolve database path in user data directory.
 	dataDir, err := os.UserConfigDir()
 	if err != nil {
