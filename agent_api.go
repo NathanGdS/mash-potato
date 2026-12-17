@@ -342,6 +342,7 @@ func (a *App) SetAgentAPIEnabled(enabled bool) error {
 
 // shutdown is called by Wails when the app is closing.
 func (a *App) shutdown(ctx context.Context) {
+	a.stopUpdater()
 	stopCtx, cancel := context.WithTimeout(ctx, agentStopTimeout)
 	defer cancel()
 	a.agentMu.Lock()

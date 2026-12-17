@@ -16,6 +16,7 @@ import (
 	"mash-potato/encryption"
 	"mash-potato/httpclient"
 	"mash-potato/scripter"
+	"mash-potato/updater"
 )
 
 // App holds application state and exposes Wails-bound methods.
@@ -47,6 +48,15 @@ type App struct {
 	// with each other and with encryption-key rotation, so a sync can never
 	// encrypt a secret with a key that is being rotated away.
 	agentWriteMu sync.Mutex
+
+	// In-app updater (app_update.go). updater is created once by
+	// updaterInstance; updatePlatform overrides platform detection in tests.
+	// updateCtx/updateCancel are set in startup, before any binding runs.
+	updaterOnce    sync.Once
+	updater        *updater.Updater
+	updatePlatform updater.Platform
+	updateCtx      context.Context
+	updateCancel   context.CancelFunc
 }
 
 // newApp creates an App instance.
@@ -80,6 +90,9 @@ func (a *App) startup(ctx context.Context) {
 
 	// Local agent API for AI coding agents (non-fatal on failure).
 	a.startAgentAPIIfEnabled()
+
+	// Background update checks (release builds only, see app_update.go).
+	a.startUpdater()
 }
 
 // CreateCollection validates the name, generates a UUID, persists to SQLite,
