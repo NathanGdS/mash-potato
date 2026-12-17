@@ -73,13 +73,33 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # The binary reports this version to the in-app updater (main.appVersion);
+      # wails.json's productVersion feeds the Windows file info and installer,
+      # which only accept MAJOR.MINOR.PATCH.
+      - name: Set version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag: $GITHUB_REF_NAME"
+            exit 1
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "LDFLAGS=-X main.appVersion=$VERSION" >> "$GITHUB_ENV"
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("wails.json", "utf8"));
+            cfg.info.productVersion = process.argv[1];
+            fs.writeFileSync("wails.json", JSON.stringify(cfg, null, 2) + "\n");
+          ' "${VERSION%%-*}"
+
       - name: Build — Windows (portable + installer)
         if: matrix.os == 'windows-latest'
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          wails build -platform ${{ matrix.platform }} -clean
-          wails build -platform ${{ matrix.platform }} -nsis -clean
+          wails build -platform ${{ matrix.platform }} -clean -ldflags "$LDFLAGS"
+          wails build -platform ${{ matrix.platform }} -nsis -clean -ldflags "$LDFLAGS"
           mv build/bin/mash-potato.exe        "build/bin/mash-potato-${VERSION}-windows-amd64.exe"
           mv build/bin/mash-potato-amd64-installer.exe \
                                                "build/bin/mash-potato-${VERSION}-windows-amd64-setup.exe"
@@ -87,8 +107,7 @@ jobs:
       - name: Build — macOS
         if: matrix.os == 'macos-latest'
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          wails build -platform ${{ matrix.platform }} -clean
+          wails build -platform ${{ matrix.platform }} -clean -ldflags "$LDFLAGS"
           # Package as DMG (hdiutil is available natively on macOS)
           hdiutil create \
             -volname "Mash Potato" \
@@ -102,8 +121,7 @@ jobs:
       - name: Build — Linux
         if: matrix.os == 'ubuntu-latest'
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          wails build -platform ${{ matrix.platform }} -clean -tags webkit2_41
+          wails build -platform ${{ matrix.platform }} -clean -tags webkit2_41 -ldflags "$LDFLAGS"
 
           # Portable tarball
           tar -czf "build/bin/mash-potato-${VERSION}-linux-amd64.tar.gz" \
@@ -167,6 +185,32 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+
+      # latest.json is what the in-app updater reads from
+      # releases/latest/download/latest.json. Every asset is signed with the
+      # key whose public half is updater/key.go; the tool refuses a key that
+      # does not match it.
+      - name: Sign assets and write latest.json
+        env:
+          MASH_POTATO_UPDATE_KEY: ${{ secrets.MASH_POTATO_UPDATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MASH_POTATO_UPDATE_KEY" ]; then
+            echo "::error::Secret MASH_POTATO_UPDATE_KEY is not set (see tools/releasetool)"
+            exit 1
+          fi
+          go run ./tools/releasetool manifest \
+            -version "${GITHUB_REF_NAME#v}" \
+            -repo "$GITHUB_REPOSITORY" \
+            -dir dist \
+            -out dist/latest.json
+          cat dist/latest.json
 
       - name: List artifacts
         run: ls -lh dist/
